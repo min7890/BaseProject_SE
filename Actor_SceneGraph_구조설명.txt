@@ -1,0 +1,107 @@
+Actor / SceneGraph 구조 변경
+
+적용 브랜치: iss01_actor_Scene_Render
+튜토리얼과 레벨 1 모두에 적용했습니다.
+레벨 1은 GitHub Desktop 임시 저장본에서 복원해 현재 작업 폴더에 통합했습니다.
+자세한 내용은 레벨1_Actor통합_개선사항.txt를 참고하십시오.
+
+파일별 역할
+- SimpleGame.cpp: 창 생성, 입력 전달, 타이머, Renderer 수명 관리
+- Actor.h/cpp: 객체 ID, 로컬/월드 위치, 활성/표시 상태, 부모/자식, 업데이트/렌더 콜백
+- SceneGraph.h/cpp: Actor 소유권, 생성/검색/부모 변경/삭제, 업데이트 순회, 렌더 정렬
+- ActorCollection.h: 두 레벨이 공유하는 ID 기반 타입별 조회 목록
+- TutorialActors.h: 튜토리얼 NPC/몬스터/동물의 Actor 파생형
+- LevelActors.h: 레벨 1 EnemyActor/DropActor 파생형
+- LevelOne.cpp: 사냥터의 배치, 전투/성장, UI와 Actor 갱신
+- TutorialScene.h/cpp: 튜토리얼 배치, 퀘스트, 충돌, 행동, 각 Actor의 렌더링
+- Renderer.h/cpp: 기존의 OpenGL 도형 및 후처리 기능 유지
+
+등록된 객체
+지형 타일, 나무, 건물, 등불, NPC, 플레이어, 소년, 몬스터, 야생동물,
+장화/갈대 단서, 퀘스트 표식, 호수 물결, 분위기 화면 효과, HUD.
+캐릭터의 팔/다리, 지붕의 작은 기와 등은 독립적인 배치 객체가 아닌
+해당 Actor를 그리기 위한 내부 도형으로 유지했습니다.
+HUD는 현재 전체 위젯을 묶은 하나의 화면 공간 Actor입니다.
+
+계층 예시
+Root
+  Player
+  Elia
+    QuestMarker
+  Boy
+    QuestMarker
+  BootClue / ReedsClue
+    QuestMarker
+  Houses / Trees / Lanterns
+    각 배치 Actor
+  Npcs / Animals / Monsters
+    각 캐릭터 Actor
+  Terrain
+    각 지형 타일 Actor
+  LakeRipples
+  Atmosphere
+  TutorialHUD
+
+좌표 / 상태
+SetLocalPosition: 부모를 기준으로 위치 설정.
+SetWorldPosition: 부모의 위치를 고려해 월드 좌표로 설정.
+GetWorldPosition: 부모 위치를 합산하여 계산.
+현재 계층 변환은 2D 평행이동입니다. 회전/스케일 계층 합성은 미구현입니다.
+SetActive(false): 본인과 자손의 업데이트/렌더링 중단.
+SetVisible(false): 본인과 자손의 렌더링 중단. 업데이트는 계속됩니다.
+퀘스트 표식은 부모의 자식이며 별도의 위치 복사 없이 따라갑니다.
+HUD와 분위기 화면 효과는 화면 고정 레이어입니다.
+
+렌더 순서
+Ground -> World -> Overlay -> 후처리 -> UI.
+동일 레이어는 월드 x+y+depthOffset 순으로 안정 정렬합니다.
+기존 매 프레임 WorldObject 목록을 생성하는 코드는 제거했습니다.
+SceneGraph는 지속적으로 존재하는 Actor를 수집/정렬하여 렌더링합니다.
+NPC/몬스터/동물의 행동은 각각 Actor 업데이트 콜백으로 실행됩니다.
+플레이어 입력과 퀘스트 진행은 루트의 튜토리얼 규칙 업데이트가 처리합니다.
+
+수명
+SceneGraph가 unique_ptr로 Actor를 소유합니다.
+Destroy(id)는 삭제 표시 후 안전한 순회 경계에서 실제 제거합니다.
+부모 삭제 시 자손도 제거됩니다.
+Find(id)는 삭제된 Actor에 대해 nullptr을 반환합니다.
+ActorCollection은 객체를 소유하지 않고 ID 목록만 보관합니다.
+삭제된 ID는 목록을 읽을 때 정리합니다.
+Reparent는 순환 계층을 거부하며 기본적으로 월드 위치를 유지합니다.
+업데이트/렌더 콜백 안에서 Reparent는 false를 반환합니다.
+콜백 안에서 생성한 객체는 다음 업데이트 순회부터 갱신됩니다.
+
+사용 예시
+SceneGraph& scene = TutorialScene::Graph();
+Actor& group = scene.Create<Actor>(scene.Root(), Vec2(3, 2));
+group.name = "Camp";
+Actor& prop = scene.Create<Actor>(group, Vec2(1, 0));
+prop.name = "CampProp";
+// prop.GetWorldPosition() == Vec2(4, 2)
+// prop.onRender 또는 파생 Actor::Render에서 모델 렌더링 구현.
+Actor::Id propId = prop.GetId();
+group.SetActive(false);
+group.SetActive(true);
+scene.Reparent(propId, scene.Root().GetId(), true);
+scene.Destroy(propId);
+// 삭제 후 기존 C++ 참조를 사용하지 말고 scene.Find(propId)로 확인.
+
+현재 튜토리얼 통합의 범위
+플레이어/엘리아/소년/단서/호수와 타입별 그룹은 레벨 수명 동안 유지되는 핵심 객체입니다.
+이 핵심 객체를 제거하거나 SceneGraph::Clear()로 레벨 자체를 비우려면
+관련 튜토리얼 규칙도 함께 종료해야 합니다.
+일반 배치 객체/적의 생성과 제거는 SceneGraph 및 ID 조회 목록으로 처리합니다.
+현재 튜토리얼의 재시작 R은 객체 전체 재생성 대신 기존 배치의 상태를 초기화합니다.
+
+검사
+.clang-format 추가 및 이번에 작성/분리한 C++ 파일에 적용했습니다.
+프로젝트/필터 XML 파싱과 git diff --check를 수행했습니다.
+요청에 따라 빌드 및 게임 실행은 수행하지 않았습니다.
+
+직접 확인할 항목
+1. 시작 화면의 지형/집/숲/등불/NPC가 기존과 동일하게 표시되는지.
+2. WASD 이동, NPC 배회, 야생동물 이동과 공격.
+3. 엘리아 -> 장화 -> 갈대 -> 몬스터 -> 소년 -> 엘리아 퀘스트.
+4. 이동하는 소년에게 표식이 붙고 퀘스트 상태에 따라 표시되는지.
+5. 나무 앞뒤 깊이 정렬, 등불 후처리, 한글 HUD.
+6. R 재시작 시 적 제거 및 기존 주민/동물/플레이어 상태 초기화.

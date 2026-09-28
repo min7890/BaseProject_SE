@@ -160,11 +160,13 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Renderer.h" />
+    <ClInclude Include="Profiler.h" />
     <ClInclude Include="stdafx.h" />
     <ClInclude Include="targetver.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Renderer.cpp" />
+    <ClCompile Include="Profiler.cpp" />
     <ClCompile Include="SimpleGame.cpp" />
     <ClCompile Include="stdafx.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
@@ -177,10 +179,34 @@
 	<None Include="Shaders\PostProcess.fs" />
 	<None Include="Shaders\PostProcess.vs" />
     <None Include="Shaders\SolidRect.fs" />
+    <None Include="Shaders\Batch.fs" />
+    <None Include="Shaders\Batch.vs" />
     <None Include="Shaders\SolidRect.vs" />
     <None Include="..\튜토리얼_프로토타입_v3_개선내용.txt" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
+  <ItemGroup>
+    <ClInclude Include="Actor.h" />
+    <ClCompile Include="Actor.cpp" />
+    <ClInclude Include="SceneGraph.h" />
+    <ClCompile Include="SceneGraph.cpp" />
+    <ClInclude Include="TutorialScene.h" />
+    <ClCompile Include="TutorialScene.cpp" />
+    <ClInclude Include="TutorialActors.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="LevelOne.h" />
+    <ClCompile Include="LevelOne.cpp" />
+    <ClInclude Include="LevelWorld.h" />
+    <ClCompile Include="LevelWorld.cpp" />
+    <ClInclude Include="ModelCache.h" />
+    <ClCompile Include="ModelCache.cpp" />
+    <ClInclude Include="LevelActors.h" />
+    <ClInclude Include="ActorCollection.h" />
+    <None Include="Shaders\LevelEffect.vs" />
+    <None Include="Shaders\LevelEffect.fs" />
+    <None Include="Cache\level_one_models_v1.txt" />
+  </ItemGroup>
 </Project>

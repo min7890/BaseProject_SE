@@ -1,0 +1,2 @@
+# Runtime profiling output; source and model caches remain unaffected.
+**/Logs/profile_*.jsonl

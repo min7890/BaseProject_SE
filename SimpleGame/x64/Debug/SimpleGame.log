@@ -1,2 +1,7 @@
-﻿  SimpleGame.cpp
+﻿  Actor.cpp
+  LevelOne.cpp
+  LevelWorld.cpp
+  SceneGraph.cpp
+  TutorialScene.cpp
+  Generating Code...
   SimpleGame.vcxproj -> C:\Users\hyunk\OneDrive\Desktop\겜소공\BaseProject_SE\x64\Debug\SimpleGame.exe

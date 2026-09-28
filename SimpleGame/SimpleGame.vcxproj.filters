@@ -30,6 +30,9 @@
     <ClInclude Include="Renderer.h">
       <Filter>헤더 파일</Filter>
     </ClInclude>
+    <ClInclude Include="Profiler.h">
+      <Filter>헤더 파일</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="stdafx.cpp">
@@ -39,6 +42,9 @@
       <Filter>소스 파일</Filter>
     </ClCompile>
     <ClCompile Include="Renderer.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Profiler.cpp">
       <Filter>소스 파일</Filter>
     </ClCompile>
   </ItemGroup>
@@ -52,8 +58,36 @@
     <None Include="Shaders\SolidRect.fs">
       <Filter>소스 파일\Shaders</Filter>
     </None>
+    <None Include="Shaders\Batch.fs">
+      <Filter>소스 파일\Shaders</Filter>
+    </None>
+    <None Include="Shaders\Batch.vs">
+      <Filter>소스 파일\Shaders</Filter>
+    </None>
     <None Include="Shaders\SolidRect.vs">
       <Filter>소스 파일\Shaders</Filter>
     </None>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Actor.h"><Filter>헤더 파일</Filter></ClInclude>
+    <ClCompile Include="Actor.cpp"><Filter>소스 파일</Filter></ClCompile>
+    <ClInclude Include="SceneGraph.h"><Filter>헤더 파일</Filter></ClInclude>
+    <ClCompile Include="SceneGraph.cpp"><Filter>소스 파일</Filter></ClCompile>
+    <ClInclude Include="TutorialScene.h"><Filter>헤더 파일</Filter></ClInclude>
+    <ClCompile Include="TutorialScene.cpp"><Filter>소스 파일</Filter></ClCompile>
+    <ClInclude Include="TutorialActors.h"><Filter>헤더 파일</Filter></ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="LevelOne.h"><Filter>헤더 파일</Filter></ClInclude>
+    <ClCompile Include="LevelOne.cpp"><Filter>소스 파일</Filter></ClCompile>
+    <ClInclude Include="LevelWorld.h"><Filter>헤더 파일</Filter></ClInclude>
+    <ClCompile Include="LevelWorld.cpp"><Filter>소스 파일</Filter></ClCompile>
+    <ClInclude Include="ModelCache.h"><Filter>헤더 파일</Filter></ClInclude>
+    <ClCompile Include="ModelCache.cpp"><Filter>소스 파일</Filter></ClCompile>
+    <ClInclude Include="LevelActors.h"><Filter>헤더 파일</Filter></ClInclude>
+    <ClInclude Include="ActorCollection.h"><Filter>헤더 파일</Filter></ClInclude>
+    <None Include="Shaders\LevelEffect.vs"><Filter>소스 파일\Shaders</Filter></None>
+    <None Include="Shaders\LevelEffect.fs"><Filter>소스 파일\Shaders</Filter></None>
+    <None Include="Cache\level_one_models_v1.txt" />
   </ItemGroup>
 </Project>
