@@ -31,6 +31,8 @@ class SceneGraph
     std::uint64_t RemovalRevision() const;
     void Clear();
     void Update(float deltaTime);
+    // Update one actor group without ticking the scene root or unrelated actors.
+    void UpdateSubtree(Actor::Id root, float deltaTime);
     void Render(Renderer& renderer, ActorLayer first, ActorLayer last);
 
   private:

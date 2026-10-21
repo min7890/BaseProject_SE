@@ -1,2 +1,6 @@
 # Runtime profiling output; source and model caches remain unaffected.
 **/Logs/profile_*.jsonl
+
+# Generated navigation graph; rebuilt and validated against the current village layout.
+/SimpleGame/Cache/tutorial_navigation_v2.txt
+/SimpleGame/Cache/tutorial_navigation_v2.tmp

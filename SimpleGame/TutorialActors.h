@@ -29,6 +29,27 @@ struct Npc : Actor
     std::wstring line;
     float animationOffset;
     NpcWander wander = {};
+    int health = 3;
+    float panicTime = 0.0f;
+    int village = 0;
+    int occupation = 0;
+    // 0: sociable, 1: cautious, 2: diligent, 3: mercantile.
+    int personality = 0;
+    int maxHealth = 3;
+    int attackPower = 1;
+    int defense = 0;
+    int coins = 0;
+    int cargo = 0;
+    int destinationVillage = 0;
+    float actionTime = 0.0f;
+    float routeRetry = 0.0f;
+    float workTime = 0.0f;
+    float mealTime = 0.0f;
+    std::wstring activity;
+    bool meeting = false;
+    std::vector<int> knownRumors;
+    std::vector<Vec2> route;
+    size_t routeIndex = 0;
 };
 
 struct Monster : Actor

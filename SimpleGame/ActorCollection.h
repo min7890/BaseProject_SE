@@ -45,6 +45,11 @@ template <typename T> class ActorCollection
         return m_Actors.size();
     }
 
+    Actor::Id GroupId() const
+    {
+        return m_Group;
+    }
+
     T& operator[](std::size_t index)
     {
         Refresh();

@@ -1,6 +1,7 @@
 #pragma once
 class Renderer;
 class SceneGraph;
+struct MonitorScene;
 
 namespace LevelOne
 {
@@ -12,5 +13,6 @@ void Resize(int width, int height);
 void OnKeyDown(unsigned char key);
 void OnKeyUp(unsigned char key);
 void RequestAttack();
+MonitorScene CaptureMonitor();
 SceneGraph& Graph();
 } // namespace LevelOne

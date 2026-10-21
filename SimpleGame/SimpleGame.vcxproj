@@ -161,12 +161,17 @@
   <ItemGroup>
     <ClInclude Include="Renderer.h" />
     <ClInclude Include="Profiler.h" />
+    <ClInclude Include="WorldMonitor.h" />
+    <ClInclude Include="VillageSociety.h" />
+    <ClInclude Include="PlayerState.h" />
     <ClInclude Include="stdafx.h" />
     <ClInclude Include="targetver.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Renderer.cpp" />
     <ClCompile Include="Profiler.cpp" />
+    <ClCompile Include="WorldMonitor.cpp" />
+    <ClCompile Include="VillageSociety.cpp" />
     <ClCompile Include="SimpleGame.cpp" />
     <ClCompile Include="stdafx.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
@@ -181,6 +186,12 @@
     <None Include="Shaders\SolidRect.fs" />
     <None Include="Shaders\Batch.fs" />
     <None Include="Shaders\Batch.vs" />
+    <None Include="Monitor\index.html" />
+    <None Include="Monitor\style.css" />
+    <None Include="Monitor\model.js" />
+    <None Include="Monitor\app.js" />
+    <None Include="Monitor\model.test.cjs" />
+    <None Include="Monitor\OpenMonitor.ps1" />
     <None Include="Shaders\SolidRect.vs" />
     <None Include="..\튜토리얼_프로토타입_v3_개선내용.txt" />
   </ItemGroup>

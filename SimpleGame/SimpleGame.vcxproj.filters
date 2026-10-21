@@ -33,6 +33,15 @@
     <ClInclude Include="Profiler.h">
       <Filter>헤더 파일</Filter>
     </ClInclude>
+    <ClInclude Include="WorldMonitor.h">
+      <Filter>헤더 파일</Filter>
+    </ClInclude>
+    <ClInclude Include="VillageSociety.h">
+      <Filter>헤더 파일</Filter>
+    </ClInclude>
+    <ClInclude Include="PlayerState.h">
+      <Filter>헤더 파일</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="stdafx.cpp">
@@ -45,6 +54,12 @@
       <Filter>소스 파일</Filter>
     </ClCompile>
     <ClCompile Include="Profiler.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="WorldMonitor.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="VillageSociety.cpp">
       <Filter>소스 파일</Filter>
     </ClCompile>
   </ItemGroup>
@@ -64,6 +79,12 @@
     <None Include="Shaders\Batch.vs">
       <Filter>소스 파일\Shaders</Filter>
     </None>
+    <None Include="Monitor\index.html"><Filter>리소스 파일</Filter></None>
+    <None Include="Monitor\style.css"><Filter>리소스 파일</Filter></None>
+    <None Include="Monitor\model.js"><Filter>리소스 파일</Filter></None>
+    <None Include="Monitor\app.js"><Filter>리소스 파일</Filter></None>
+    <None Include="Monitor\model.test.cjs"><Filter>리소스 파일</Filter></None>
+    <None Include="Monitor\OpenMonitor.ps1"><Filter>리소스 파일</Filter></None>
     <None Include="Shaders\SolidRect.vs">
       <Filter>소스 파일\Shaders</Filter>
     </None>

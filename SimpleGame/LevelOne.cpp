@@ -5,8 +5,10 @@
 #include "ModelCache.h"
 #include "Renderer.h"
 #include "Profiler.h"
+#include "WorldMonitor.h"
 #include "ActorCollection.h"
 #include "LevelActors.h"
+#include "PlayerState.h"
 #include <algorithm>
 #include <cmath>
 #include <cctype>
@@ -55,7 +57,7 @@ void BuildMapActors();
 void ConfigurePlayerAndHUD();
 Renderer* g_Renderer = nullptr;
 LevelWorld::Map g_Map;
-LevelWorld::Stats g_Stats;
+LevelWorld::Stats& g_Stats = PlayerState::Get().stats;
 ModelCache g_Models;
 std::mt19937 g_Random;
 
@@ -63,12 +65,16 @@ Point g_Facing;
 const Point kCamp = MakePoint(LevelWorld::Center, LevelWorld::Center);
 bool g_Keys[256] = {};
 int g_Width = 1000, g_Height = 700;
-int g_Health = 100, g_Coins = 0, g_Potions = 3, g_Materials = 0, g_WeaponBonus = 0;
+int& g_Health = PlayerState::Get().health;
+int& g_WeaponBonus = PlayerState::Get().weaponBonus;
+int g_Coins = 0, g_Potions = 3, g_Materials = 0;
 int g_Kills = 0;
 float g_Time = 0, g_Attack = 0, g_Invulnerable = 0, g_Dodge = 0, g_DodgeCooldown = 0;
 float g_MessageTime = 0, g_WalkPhase = 0;
-constexpr float kMaxMana = 100, kManaCost = 12, kSwingDuration = 0.5f, kReach = 2.8f;
-float g_Mana = kMaxMana, g_ManaDelay = 0;
+constexpr float kMaxMana = PlayerState::MaxMana, kManaCost = PlayerState::AttackManaCost,
+                kSwingDuration = 0.5f, kReach = 2.8f;
+float& g_Mana = PlayerState::Get().mana;
+float& g_ManaDelay = PlayerState::Get().manaDelay;
 Point g_AttackFacing;
 std::wstring g_Message;
 bool g_Inventory = false;
@@ -208,7 +214,7 @@ void Attack()
         g_Mana < kManaCost)
         return;
     g_Mana -= kManaCost;
-    g_ManaDelay = 0.65f;
+    g_ManaDelay = PlayerState::ManaRecoveryDelay;
     g_Attack = kSwingDuration;
     g_AttackFacing = g_Facing;
     for (size_t i = 0; i < g_Enemies.size(); ++i)
@@ -525,14 +531,7 @@ void StatusBar(float x,
                float blue,
                const std::wstring& label)
 {
-    float ratio = (std::max)(0.0f, (std::min)(1.0f, value / maximum));
-    g_Renderer->DrawSolidRect(x + 220, y, 0, 440, 19, 0.08f, 0.10f, 0.13f, 1);
-    if (ratio > 0)
-        g_Renderer->DrawSolidRect(x + 220 * ratio, y, 0, 440 * ratio, 17, red, green, blue, 1);
-    Text(x + 8,
-         y - 6,
-         label + L" " + std::to_wstring(static_cast<int>((std::max)(0.0f, value))) + L"/" +
-             std::to_wstring(static_cast<int>(maximum)));
+    PlayerState::DrawBar(*g_Renderer, x, y, value, maximum, red, green, blue, label);
 }
 
 void DrawHUD()
@@ -816,9 +815,7 @@ void UpdatePlayer(float dt)
         dt = 0.05f;
     float previousAttack = g_Attack;
     g_Attack = (std::max)(0.0f, g_Attack - dt);
-    g_ManaDelay -= dt;
-    if (g_ManaDelay <= 0)
-        g_Mana = (std::min)(kMaxMana, g_Mana + dt * 18);
+    PlayerState::RecoverMana(dt);
     g_Invulnerable -= dt;
     g_DodgeCooldown -= dt;
     g_MessageTime -= dt;
@@ -1013,5 +1010,53 @@ void Render()
 SceneGraph& Graph()
 {
     return g_Scene;
+}
+
+MonitorScene CaptureMonitor()
+{
+    PROFILE_SCOPE("monitor.capture_level1");
+    MonitorScene scene;
+    scene.id = "level1";
+    scene.name = L"안개 사냥터";
+    scene.objective = L"몬스터 사냥·아이템 획득·경험치 성장";
+    scene.paused = g_Inventory;
+    MonitorSettlement camp;
+    camp.id = "camp_level1";
+    camp.name = L"중앙 야영지";
+    camp.kind = "camp";
+    camp.mood = L"안전한 휴식 구역";
+    camp.disposition = L"미구현";
+    camp.stateSource = "scene_rule";
+    scene.settlements.push_back(camp);
+    MonitorEntity player = DescribeMonitorActor(
+        g_PlayerActor,
+        scene.id,
+        L"플레이어",
+        "player",
+        g_PlayerActor.IsKnockedBack()
+            ? L"넉백"
+            : (g_Inventory ? L"인벤토리·일시정지" : (g_Attack > 0 ? L"공격" : L"활동")));
+    player.health = g_Health;
+    player.maxHealth = g_Stats.maxHealth;
+    player.mana = g_Mana;
+    player.maxMana = kMaxMana;
+    scene.entities.push_back(player);
+    for (const Enemy& enemy : g_Enemies)
+    {
+        const std::wstring state =
+            enemy.health <= 0
+                ? L"사망·재생성 대기"
+                : (enemy.IsKnockedBack()
+                       ? L"넉백"
+                       : (enemy.windup > 0 ? L"공격 준비" : (enemy.chasing ? L"추격" : L"배회")));
+        MonitorEntity entity = DescribeMonitorActor(
+            enemy, scene.id, enemy.kind ? L"늑대" : L"슬라임", "monster", state);
+        entity.health = (std::max)(0, enemy.health);
+        entity.maxHealth = enemy.kind ? 55 : 32;
+        entity.alive = enemy.health > 0;
+        entity.present = entity.alive;
+        scene.entities.push_back(entity);
+    }
+    return scene;
 }
 } // namespace LevelOne

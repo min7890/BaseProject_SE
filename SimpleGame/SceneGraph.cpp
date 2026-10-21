@@ -148,9 +148,21 @@ void SceneGraph::PrunePending()
 void SceneGraph::Update(float deltaTime)
 {
     PROFILE_SCOPE("scene.update");
+    UpdateSubtree(m_Root.GetId(), deltaTime);
+}
+
+void SceneGraph::UpdateSubtree(Actor::Id root, float deltaTime)
+{
+    PROFILE_SCOPE("scene.update_subtree");
+    if (m_Traversing)
+        throw std::logic_error("Scene updates cannot be nested");
+    Actor* subtree = Find(root);
+    if (!subtree)
+        return;
     m_UpdateScratch.clear();
-    Collect(m_Root, m_UpdateScratch);
-    Profiler::Get().Gauge("scene_actor_count", double(m_UpdateScratch.size()));
+    Collect(*subtree, m_UpdateScratch);
+    Profiler::Get().Gauge(subtree == &m_Root ? "scene_actor_count" : "scene_subtree_actor_count",
+                          double(m_UpdateScratch.size()));
     m_Traversing = true;
     for (Actor* actor : m_UpdateScratch)
     {

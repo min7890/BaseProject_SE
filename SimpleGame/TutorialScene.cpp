@@ -13,12 +13,16 @@
 #include <map>
 #include <string>
 #include <vector>
+#include <cstring>
 
 #include "Dependencies\glew.h"
 #include "Dependencies\freeglut.h"
 #include "Renderer.h"
 #include "Profiler.h"
+#include "WorldMonitor.h"
 #include "TutorialActors.h"
+#include "VillageSociety.h"
+#include "PlayerState.h"
 #include "TutorialScene.h"
 
 namespace
@@ -37,8 +41,10 @@ enum QuestState
 
 SceneGraph g_Scene;
 Actor& g_PlayerActor = g_Scene.Create<Actor>(g_Scene.Root(), Vec2(-5.5f, -4.5f));
-Actor& g_BoyActor = g_Scene.Create<Actor>(g_Scene.Root(), Vec2(9.0f, 7.9f));
-Actor& g_EliaActor = g_Scene.Create<Actor>(g_Scene.Root(), Vec2(-0.5f, -1.0f));
+Npc& g_BoyActor =
+    g_Scene.Create<Npc>(g_Scene.Root(), Vec2(9.0f, 7.9f), 0.4f, 0.4f, 0.4f, L"아렌", L"", 0.0f);
+Npc& g_EliaActor =
+    g_Scene.Create<Npc>(g_Scene.Root(), Vec2(-0.5f, -1.0f), 0.4f, 0.4f, 0.4f, L"엘리아", L"", 0.0f);
 Actor& g_BootActor = g_Scene.Create<Actor>(g_Scene.Root(), Vec2(4.2f, 3.6f));
 Actor& g_ReedsActor = g_Scene.Create<Actor>(g_Scene.Root(), Vec2(7.0f, 6.3f));
 Actor& g_LakeActor = g_Scene.Create<Actor>(g_Scene.Root(), Vec2(10.4f, 8.8f));
@@ -51,7 +57,7 @@ int g_WindowHeight = 700;
 bool g_Keys[256] = {false};
 
 Vec2 g_Facing(0.7f, 0.7f);
-int g_PlayerHealth = 4;
+int& g_PlayerHealth = PlayerState::Get().health;
 float g_HitCooldown = 0.0f;
 float g_AttackFlash = 0.0f;
 float g_DodgeCooldown = 0.0f;
@@ -59,6 +65,10 @@ float g_GameTime = 0.0f;
 bool g_PlayerMoving = false;
 
 QuestState g_Quest = MEET_ELIA;
+VillageSociety g_Society;
+bool g_PlayerInTutorial = true;
+bool IsWalkable(const Vec2& position);
+bool PlacePlayerInVillage(int village);
 std::wstring g_Dialogue = L"등불을 따라 회암 마을로 들어가십시오.";
 std::wstring g_Speaker = L"안내";
 float g_DialogueTimer = 5.0f;
@@ -110,27 +120,103 @@ void ShowDialogue(const std::wstring& speaker, const std::wstring& text, float d
     g_DialogueTimer = duration;
 }
 
+void ResetSociety()
+{
+    // Snapshot static collision geometry once; avoid ActorCollection lookups per nav sample.
+    std::vector<Vec2> houses, trees;
+    for (const Actor& actor : g_Houses)
+        if (actor.IsActive())
+            houses.push_back(actor.GetWorldPosition());
+    for (const Actor& actor : g_Trees)
+        if (actor.IsActive())
+            trees.push_back(actor.GetWorldPosition());
+    const Vec2 lake = g_LakeActor.GetWorldPosition();
+    const bool lakeActive = g_LakeActor.IsActive();
+    std::uint64_t signature = 14695981039346656037ull;
+    const auto hashWord = [&signature](std::uint32_t word)
+    {
+        for (int byte = 0; byte < 4; ++byte)
+            signature = (signature ^ ((word >> (byte * 8)) & 255)) * 1099511628211ull;
+    };
+    const auto hashPosition = [&hashWord](Vec2 point)
+    {
+        for (float value : {point.x, point.y})
+        {
+            std::uint32_t bits = 0;
+            std::memcpy(&bits, &value, sizeof(bits));
+            hashWord(bits);
+        }
+    };
+    // Bump policy version when bounds, collision radii, or edge sampling change.
+    hashWord(3);
+    hashWord(static_cast<std::uint32_t>(houses.size()));
+    for (Vec2 point : houses)
+        hashPosition(point);
+    hashWord(static_cast<std::uint32_t>(trees.size()));
+    for (Vec2 point : trees)
+        hashPosition(point);
+    hashPosition(lake);
+    hashWord(lakeActive ? 1 : 0);
+    g_Society.Reset(
+        g_Npcs,
+        [houses, trees, lake, lakeActive](const Vec2& p)
+        {
+            if (p.x < -28 || p.x > 32 || p.y < -25 || p.y > 33)
+                return false;
+            const float dx = (p.x - lake.x) / 3.5f, dy = (p.y - lake.y) / 2.6f;
+            if (lakeActive && dx * dx + dy * dy < 0.72f)
+                return false;
+            for (Vec2 house : houses)
+                if (std::fabs(p.x - house.x) < 1.15f && std::fabs(p.y - house.y) < 0.95f)
+                    return false;
+            for (Vec2 tree : trees)
+            {
+                const float x = p.x - tree.x, y = p.y - tree.y;
+                if (x * x + y * y < 0.46f * 0.46f)
+                    return false;
+            }
+            return true;
+        },
+        signature);
+}
+
 void ResetGame()
 {
     PROFILE_SCOPE("tutorial.ResetGame");
-    g_PlayerActor.SetWorldPosition(Vec2(-5.5f, -4.5f));
     g_PlayerActor.ResetHitReaction();
     g_Facing = Vec2(0.7f, 0.7f);
-    g_PlayerHealth = 4;
+    PlayerState::Restore();
     g_HitCooldown = 0.0f;
     g_AttackFlash = 0.0f;
     g_DodgeCooldown = 0.0f;
     g_GameTime = 0.0f;
     g_PlayerMoving = false;
+
     for (size_t i = 0; i < g_Npcs.size(); ++i)
     {
+        g_Npcs[i].panicTime = 0.0f;
+        g_Npcs[i].SetActive(true);
+        g_Npcs[i].SetVisible(true);
+        g_Npcs[i].ResetHitReaction();
+        const Vec2 center = g_Society.villages[(i / 8) % 3].center;
+        g_Npcs[i].wander.home =
+            Vec2(center.x + float(i % 4) - 1.5f, center.y + (i % 8 < 4 ? -1.5f : 1.5f));
         g_Npcs[i].SetWorldPosition(g_Npcs[i].wander.home);
         g_Npcs[i].wander.target = g_Npcs[i].wander.home;
         g_Npcs[i].wander.timer = 0.5f + float(i % 7) * 0.4f;
         g_Npcs[i].wander.phase = 0;
         g_Npcs[i].wander.moving = false;
     }
+    ResetSociety();
+    g_EliaActor.coins = 15;
+    g_BoyActor.coins = 2;
+    g_EliaActor.health = g_EliaActor.maxHealth = 100;
+    g_BoyActor.health = g_BoyActor.maxHealth = 80;
+    g_EliaActor.attackPower = g_BoyActor.attackPower = 0;
     g_Quest = MEET_ELIA;
+    g_EliaActor.personality = 0;
+    g_BoyActor.personality = 1;
+    PlacePlayerInVillage(0);
     g_BoyActor.SetWorldPosition(Vec2(9.0f, 7.9f));
     g_Monsters.clear();
     for (size_t i = 0; i < g_Animals.size(); ++i)
@@ -139,7 +225,7 @@ void ResetGame()
         g_Animals[i].ResetHitReaction();
         g_Animals[i].alive = true;
         g_Animals[i].health =
-            g_Animals[i].kind == Animal::BOAR ? 4 : (g_Animals[i].kind == Animal::WOLF ? 3 : 2);
+            g_Animals[i].kind == Animal::BOAR ? 60 : (g_Animals[i].kind == Animal::WOLF ? 55 : 30);
     }
     ShowDialogue(L"조작 안내", L"WASD 이동  |  E 상호작용  |  F·좌클릭 공격  |  SPACE 회피", 6.0f);
 }
@@ -155,7 +241,14 @@ const RoadSegment kRoads[] = {{Vec2(-22, -1), Vec2(4, -1)},
                               {Vec2(-22, 10), Vec2(1, 10)},
                               {Vec2(-18, -10), Vec2(1, -10)},
                               {Vec2(0, -1), Vec2(7, 6)},
-                              {Vec2(7, 6), Vec2(9, 7.2f)}};
+                              {Vec2(7, 6), Vec2(9, 7.2f)},
+                              {Vec2(4, -1), Vec2(21, -14)},
+                              {Vec2(17, -14), Vec2(25, -14)},
+                              {Vec2(-5, 16), Vec2(-5, 25)},
+                              {Vec2(-5, 25), Vec2(24, 25)},
+                              {Vec2(21, -14), Vec2(28, -14)},
+                              {Vec2(28, -14), Vec2(28, 25)},
+                              {Vec2(28, 25), Vec2(20, 25)}};
 
 float RoadDistance(const Vec2& p)
 {
@@ -345,41 +438,26 @@ void InitializeWorld()
                    L"동전은 던지지 마시오. 밑에서 자꾸 거슬러 주니까.",
                    12.9f);
 
-    g_Houses = {Vec2(-21, -4),
-                Vec2(-13, -4),
-                Vec2(-8, -5),
-                Vec2(-1, -5),
-                Vec2(-21, 3),
-                Vec2(-12, 3),
-                Vec2(-8, 6),
-                Vec2(0, 4),
-                Vec2(-21, 14),
-                Vec2(-12, 14),
-                Vec2(-1, 14),
-                Vec2(-12, -14)};
-    g_Lanterns = {Vec2(-5, -3),
-                  Vec2(-1, -1),
-                  Vec2(-10, -1),
-                  Vec2(-18, -1),
-                  Vec2(-5, 7),
-                  Vec2(-15, 10),
-                  Vec2(-5, -10),
-                  Vec2(-17, -8),
-                  Vec2(3, 2),
-                  Vec2(6, 5),
-                  Vec2(8, 7)};
-    // Keep quest actors near the starting square; distribute residents along streets.
+    g_Houses.clear();
+    g_Lanterns.clear();
+    for (const VillageState& village : g_Society.villages)
+    {
+        for (int side : {-1, 1})
+            for (int row : {-1, 1})
+                g_Houses.Emplace(
+                    Vec2(village.center.x + side * 4.0f, village.center.y + row * 4.0f));
+        g_Lanterns.Emplace(Vec2(village.center.x - 3, village.center.y));
+        g_Lanterns.Emplace(Vec2(village.center.x + 3, village.center.y));
+    }
+    g_Lanterns.Emplace(Vec2(-1, -1));
+    g_Lanterns.Emplace(Vec2(6, 5));
     for (size_t i = 0; i < g_Npcs.size(); ++i)
     {
-        const RoadSegment& road = kRoads[i % 5];
-        float t = 0.14f + float(i / 5) * 0.16f;
-        g_Npcs[i].SetWorldPosition(
-            Vec2(road.a.x + (road.b.x - road.a.x) * t, road.a.y + (road.b.y - road.a.y) * t));
+        const Vec2 center = g_Society.villages[(i / 8) % 3].center;
+        const Vec2 home(center.x + float(i % 4) - 1.5f, center.y + (i % 8 < 4 ? -1.5f : 1.5f));
+        g_Npcs[i].SetWorldPosition(home);
+        g_Npcs[i].wander = {home, home, 1.0f, 0.0f, false};
     }
-
-    for (size_t i = 0; i < g_Npcs.size(); ++i)
-        g_Npcs[i].wander = {
-            g_Npcs[i].GetWorldPosition(), g_Npcs[i].GetWorldPosition(), 1.0f, 0.0f, false};
 
     g_Trees.clear();
     // Distributed stands with road clearances and open gaps, not a central ring.
@@ -391,7 +469,11 @@ void InitializeWorld()
             if (h % 100 > 65)
                 continue;
             Vec2 p(x + float(h % 13) * 0.09f, y + float((h >> 8) % 11) * 0.09f);
-            if (RoadDistance(p) < 2.0f || Distance(p, Vec2(10.4f, 8.8f)) < 5.5f)
+            bool square = false;
+            for (const VillageState& village : g_Society.villages)
+                if (Distance(p, village.center) < 7.0f)
+                    square = true;
+            if (square || RoadDistance(p) < 2.0f || Distance(p, Vec2(10.4f, 8.8f)) < 5.5f)
                 continue;
             bool village = p.x > -24 && p.x < 3 && p.y > -17 && p.y < 17;
             if (village && h % 11 != 0)
@@ -521,6 +603,62 @@ void TryMove(const Vec2& delta)
         g_PlayerActor.SetWorldPosition(Vec2(g_PlayerActor.GetWorldPosition().x, nextY.y));
 }
 
+bool FindSafeSpawn(Vec2 origin, Vec2& result)
+{
+    for (int ring = 0; ring <= 24; ++ring)
+        for (int sample = 0; sample < (ring == 0 ? 1 : 32); ++sample)
+        {
+            const float angle = sample * 6.2831853f / 32;
+            const Vec2 point(origin.x + std::cos(angle) * ring * 0.25f,
+                             origin.y + std::sin(angle) * ring * 0.25f);
+            bool clear = IsWalkable(point);
+            for (int side = 0; side < 8 && clear; ++side)
+            {
+                const float direction = side * 6.2831853f / 8;
+                clear = IsWalkable(Vec2(point.x + std::cos(direction) * 0.65f,
+                                        point.y + std::sin(direction) * 0.65f));
+            }
+            for (const Npc& npc : g_Npcs)
+                if (npc.IsActive() && Distance(point, npc.GetWorldPosition()) < 0.9f)
+                    clear = false;
+            if (Distance(point, g_EliaActor.GetWorldPosition()) < 1.0f ||
+                Distance(point, g_BoyActor.GetWorldPosition()) < 1.0f)
+                clear = false;
+            if (clear)
+            {
+                result = point;
+                return true;
+            }
+        }
+    return false;
+}
+
+bool PlacePlayerInVillage(int village)
+{
+    if (village < 0 || village >= int(g_Society.villages.size()))
+        return false;
+    Vec2 spawn;
+    const Vec2 center = g_Society.villages[village].center;
+    if (!FindSafeSpawn(Vec2(center.x, center.y - 2.5f), spawn))
+    {
+        Profiler::Get().Count("spawn.safe_position_failed");
+        return false;
+    }
+    g_PlayerActor.SetWorldPosition(spawn);
+    g_PlayerActor.ResetHitReaction();
+    g_PlayerMoving = false;
+    g_AttackFlash = g_DodgeCooldown = 0;
+    g_HitCooldown = 1.2f;
+    std::fill(g_Keys, g_Keys + 256, false);
+    if (g_Quest == RETURN_TO_ELIA)
+    {
+        Vec2 companion;
+        if (FindSafeSpawn(Vec2(spawn.x + 1.2f, spawn.y), companion))
+            g_BoyActor.SetWorldPosition(companion);
+    }
+    return true;
+}
+
 void Interact()
 {
     if (!g_PlayerActor.IsActive())
@@ -564,8 +702,8 @@ void Interact()
     {
         g_Quest = DEFEAT_CREATURES;
         g_Monsters.clear();
-        g_Monsters.Emplace(Vec2(7.8f, 6.9f), 2, true);
-        g_Monsters.Emplace(Vec2(6.5f, 7.5f), 2, true);
+        g_Monsters.Emplace(Vec2(7.8f, 6.9f), 32, true);
+        g_Monsters.Emplace(Vec2(6.5f, 7.5f), 32, true);
         ConfigureMonsters();
         ShowDialogue(L"검은 갈대",
                      L"갈대가 당신의 이름을 속삭인다. 안개 속에서 무언가 기어 나온다.");
@@ -587,7 +725,12 @@ void Interact()
         if (g_Npcs[i].IsActive() &&
             Distance(g_PlayerActor.GetWorldPosition(), g_Npcs[i].GetWorldPosition()) < 1.1f)
         {
-            ShowDialogue(g_Npcs[i].displayName, g_Npcs[i].line);
+            ShowDialogue(g_Npcs[i].displayName,
+                         g_Society.villages[g_Npcs[i].village].chaos >= 30 ||
+                                 g_Npcs[i].panicTime > 0
+                             ? L"다가오지 마세요! 당신과 이야기하고 싶지 않아요."
+                             : g_Npcs[i].line + L" [직업: " + g_Society.JobName(g_Npcs[i]) +
+                                   L" / 소지금: " + std::to_wstring(g_Npcs[i].coins) + L"]");
             return;
         }
     }
@@ -599,9 +742,45 @@ void Attack()
 {
     if (!g_PlayerActor.IsActive() || g_PlayerActor.IsKnockedBack())
         return;
-    if (g_AttackFlash > 0.0f)
+    if (g_AttackFlash > 0.0f || PlayerState::Get().mana < PlayerState::AttackManaCost)
         return;
-    g_AttackFlash = 0.22f;
+    PlayerState::Get().mana -= PlayerState::AttackManaCost;
+    PlayerState::Get().manaDelay = PlayerState::ManaRecoveryDelay;
+    g_AttackFlash = 0.5f;
+    const int attackPower = PlayerState::Get().stats.attack + PlayerState::Get().weaponBonus;
+
+    // Quest actors (Elia and Aren) are deliberately excluded from damage targets.
+    for (size_t residentIndex = 0; residentIndex < g_Npcs.size(); ++residentIndex)
+    {
+        Npc& npc = g_Npcs[residentIndex];
+        if (!npc.IsActive() || npc.health <= 0)
+            continue;
+
+        const Vec2 origin = g_PlayerActor.GetWorldPosition();
+        const Vec2 position = npc.GetWorldPosition();
+        const Vec2 toward(position.x - origin.x, position.y - origin.y);
+        if (Distance(origin, position) >= 1.4f ||
+            toward.x * g_Facing.x + toward.y * g_Facing.y <= -0.2f)
+            continue;
+
+        npc.health = (std::max)(0, npc.health - (std::max)(1, attackPower - npc.defense));
+        g_Society.RecordAssault(npc, g_Npcs);
+        npc.BeginHitReaction(origin);
+        for (size_t witnessIndex = 0; witnessIndex < g_Npcs.size(); ++witnessIndex)
+        {
+            Npc& witness = g_Npcs[witnessIndex];
+            if (witness.health > 0 && Distance(position, witness.GetWorldPosition()) < 8.0f)
+                witness.panicTime = witness.personality == 1 ? 18.0f : 12.0f;
+        }
+        if (npc.health == 0)
+        {
+            npc.wander.moving = false;
+            npc.ResetHitReaction();
+            npc.SetActive(false);
+            npc.SetVisible(false);
+        }
+        ShowDialogue(L"마을 소식", L"주민이 공격받았습니다. 목격자들이 소식을 전합니다.", 3.0f);
+    }
 
     for (size_t i = 0; i < g_Monsters.size(); ++i)
     {
@@ -614,7 +793,7 @@ void Attack()
         if (Distance(g_PlayerActor.GetWorldPosition(), monster.GetWorldPosition()) < 1.35f &&
             facingDot > -0.2f)
         {
-            monster.health--;
+            monster.health = (std::max)(0, monster.health - attackPower);
             monster.BeginHitReaction(g_PlayerActor.GetWorldPosition());
             if (monster.health <= 0)
             {
@@ -635,7 +814,7 @@ void Attack()
         if (Distance(g_PlayerActor.GetWorldPosition(), animal.GetWorldPosition()) < 1.4f &&
             facingDot > -0.2f)
         {
-            animal.health--;
+            animal.health = (std::max)(0, animal.health - attackPower);
             animal.BeginHitReaction(g_PlayerActor.GetWorldPosition());
             animal.direction = Normalize(toward);
             if (animal.health <= 0)
@@ -673,15 +852,16 @@ void UpdateMonster(Monster& monster, float deltaTime)
     if (Distance(g_PlayerActor.GetWorldPosition(), monster.GetWorldPosition()) < 0.65f &&
         g_HitCooldown <= 0.0f)
     {
-        g_PlayerHealth--;
-        g_HitCooldown = 1.2f;
+        g_PlayerHealth =
+            (std::max)(0, g_PlayerHealth - (std::max)(1, 12 - PlayerState::Get().stats.defense));
+        g_HitCooldown = 0.7f;
         g_PlayerActor.BeginHitReaction(monster.GetWorldPosition());
         g_AttackFlash = 0;
         ShowDialogue(L"전투 안내", L"공격받았습니다. 적이 다가올 때 SPACE로 회피하십시오.", 2.5f);
         if (g_PlayerHealth <= 0)
         {
-            g_PlayerHealth = 4;
-            g_PlayerActor.SetWorldPosition(Vec2(5.8f, 5.2f));
+            PlayerState::Restore();
+            PlacePlayerInVillage(0);
             g_PlayerActor.ResetHitReaction();
             ShowDialogue(L"안내", L"마을의 등불이 당신을 어둠 속에서 끌어냈습니다.", 3.0f);
         }
@@ -707,8 +887,9 @@ void UpdateAnimal(Animal& animal, float deltaTime)
                            g_PlayerActor.GetWorldPosition().y - animal.GetWorldPosition().y));
         if (g_PlayerActor.IsActive() && playerDistance < 0.75f && g_HitCooldown <= 0.0f)
         {
-            g_PlayerHealth--;
-            g_HitCooldown = 1.2f;
+            g_PlayerHealth = (std::max)(
+                0, g_PlayerHealth - (std::max)(1, 18 - PlayerState::Get().stats.defense));
+            g_HitCooldown = 0.7f;
             g_PlayerActor.BeginHitReaction(animal.GetWorldPosition());
             g_AttackFlash = 0;
             ShowDialogue(L"전투 안내", L"늑대에게 공격받았습니다. 회피 후 반격하십시오.", 2.0f);
@@ -741,84 +922,74 @@ bool NpcStepClear(const Vec2& p, Actor::Id self)
         Distance(p, g_PlayerActor.GetWorldPosition()) < 0.65f)
         return false;
     for (size_t j = 0; j < g_Npcs.size(); ++j)
-        if (g_Npcs[j].GetId() != self && Distance(p, g_Npcs[j].GetWorldPosition()) < 0.6f)
+        if (g_Npcs[j].IsActive() && g_Npcs[j].GetId() != self &&
+            Distance(p, g_Npcs[j].GetWorldPosition()) < 0.6f)
             return false;
     return true;
 }
 
-void UpdateNpc(Npc& npc, size_t i, float dt)
+void UpdateNpc(Npc& npc, float dt)
 {
     if (!npc.IsActive())
         return;
     NpcWander& state = npc.wander;
-    if (g_DialogueTimer > 0 && g_Speaker == npc.displayName)
+    npc.panicTime = (std::max)(0.0f, npc.panicTime - dt);
+    if (npc.IsKnockedBack())
     {
         state.moving = false;
-        state.timer = 1.0f;
         return;
     }
-    if (!state.moving)
+    const Vec2 position = npc.GetWorldPosition();
+    const Vec2 player = g_PlayerActor.GetWorldPosition();
+    if (npc.panicTime > 0 || (g_PlayerInTutorial && g_Society.villages[npc.village].chaos >= 30 &&
+                              Distance(position, player) < 5.0f))
     {
-        state.timer -= dt;
-        if (state.timer > 0)
-            return;
-        bool chosen = false;
-        for (int attempt = 0; attempt < 12; ++attempt)
+        npc.activity = L"공포·도주";
+        npc.route.clear();
+        npc.routeRetry = 0;
+        state.moving = false;
+        state.timer = 0.5f;
+        state.target = position;
+        Vec2 away = Normalize(Vec2(position.x - player.x, position.y - player.y));
+        if (Distance(position, player) < 0.01f)
+            away = Vec2(1.0f, 0.0f);
+        // Try alternate escape directions when a building blocks the direct route.
+        for (int attempt = 0; attempt < 7; ++attempt)
         {
-            float angle = g_GameTime * 0.47f + float(i) * 2.399f + attempt * 1.17f;
-            float radius = 0.7f + float((i + attempt) % 5) * 0.25f;
-            Vec2 goal(state.home.x + std::cos(angle) * radius,
-                      state.home.y + std::sin(angle) * radius);
-            bool clear = NpcStepClear(goal, npc.GetId());
-            // Check the whole short path, not only its endpoint.
-            for (int k = 1; k <= 10 && clear; ++k)
+            const float angle = (attempt % 2 ? 1.0f : -1.0f) * ((attempt + 1) / 2) * 0.5f;
+            const Vec2 direction(away.x * std::cos(angle) - away.y * std::sin(angle),
+                                 away.x * std::sin(angle) + away.y * std::cos(angle));
+            const float step = 1.6f * dt;
+            const Vec2 next(position.x + direction.x * step, position.y + direction.y * step);
+            if (NpcStepClear(next, npc.GetId()))
             {
-                float t = k / 10.0f;
-                Vec2 p(npc.GetWorldPosition().x + (goal.x - npc.GetWorldPosition().x) * t,
-                       npc.GetWorldPosition().y + (goal.y - npc.GetWorldPosition().y) * t);
-                clear = NpcStepClear(p, npc.GetId());
-            }
-            if (clear && Distance(goal, npc.GetWorldPosition()) > 0.35f)
-            {
-                state.target = goal;
+                npc.SetWorldPosition(next);
                 state.moving = true;
-                chosen = true;
+                state.phase += step * 9.0f;
                 break;
             }
         }
-        if (!chosen)
-            state.timer = 1.0f;
         return;
     }
-    float distance = Distance(state.target, npc.GetWorldPosition());
-    float step = (0.50f + float(i % 4) * 0.07f) * dt;
-    if (distance < 0.05f)
+    if (g_PlayerInTutorial && g_DialogueTimer > 0 && g_Speaker == npc.displayName)
     {
         state.moving = false;
-        state.timer = 1.5f + float(i % 5) * 0.5f;
+        npc.activity = L"플레이어와 대화";
         return;
     }
-    if (step > distance)
-        step = distance;
-    Vec2 direction = Normalize(
-        Vec2(state.target.x - npc.GetWorldPosition().x, state.target.y - npc.GetWorldPosition().y));
-    Vec2 next(npc.GetWorldPosition().x + direction.x * step,
-              npc.GetWorldPosition().y + direction.y * step);
-    if (NpcStepClear(next, npc.GetId()))
-    {
-        npc.SetWorldPosition(next);
-        state.phase += step * 9.0f;
-    }
-    else
-    {
-        state.moving = false;
-        state.timer = 0.7f + float(i % 3) * 0.3f;
-    }
+    g_Society.UpdateResident(npc, dt);
 }
 
 void Update(float deltaTime)
 {
     PROFILE_SCOPE("tutorial.Update");
+    PlayerState::RecoverMana(deltaTime);
+    g_PlayerInTutorial = true;
+    g_Society.Update(deltaTime, g_Npcs);
+    if (g_Quest >= DEFEAT_CREATURES)
+        g_Society.Announce("mist_creatures", L"회암 호숫가에서 안개 생물이 목격됐다", 0, g_Npcs);
+    if (g_Quest == QUEST_COMPLETE)
+        g_Society.Announce("aren_returned", L"아렌이 무사히 회암 마을로 돌아왔다", 0, g_Npcs);
     g_GameTime += deltaTime;
     if (g_DialogueTimer > 0.0f)
         g_DialogueTimer -= deltaTime;
@@ -877,8 +1048,8 @@ void Update(float deltaTime)
     }
     if (g_PlayerHealth <= 0)
     {
-        g_PlayerHealth = 4;
-        g_PlayerActor.SetWorldPosition(Vec2(-5.5f, -4.5f));
+        PlayerState::Restore();
+        PlacePlayerInVillage(0);
         g_PlayerActor.ResetHitReaction();
         ShowDialogue(L"안내", L"마을의 등불이 당신을 어둠 속에서 끌어냈습니다.", 3.0f);
     }
@@ -1388,19 +1559,24 @@ void DrawUI()
     DrawGameText(left + 28.0f, top - 35.0f, L"호수 아래의 종", 0.84f, 0.70f, 0.42f);
     DrawGameText(left + 28.0f, top - 62.0f, ObjectiveText(), 0.93f, 0.91f, 0.80f);
 
-    for (int i = 0; i < 4; ++i)
-    {
-        const bool filled = i < g_PlayerHealth;
-        g_Renderer->DrawDiamond(left + 34.0f + i * 28.0f,
-                                top - 102.0f,
-                                0.0f,
-                                20.0f,
-                                18.0f,
-                                filled ? 0.63f : 0.16f,
-                                filled ? 0.12f : 0.14f,
-                                filled ? 0.14f : 0.15f,
-                                0.95f);
-    }
+    PlayerState::DrawBar(*g_Renderer,
+                         left + 28,
+                         top - 102,
+                         float(g_PlayerHealth),
+                         float(PlayerState::Get().stats.maxHealth),
+                         0.72f,
+                         0.16f,
+                         0.19f,
+                         L"체력");
+    PlayerState::DrawBar(*g_Renderer,
+                         left + 28,
+                         top - 128,
+                         PlayerState::Get().mana,
+                         PlayerState::MaxMana,
+                         0.16f,
+                         0.37f,
+                         0.80f,
+                         L"마력");
 
     int seconds = static_cast<int>(g_GameTime);
     std::wstring timeText = L"튜토리얼 시간  " + std::to_wstring(seconds / 60) + L":" +
@@ -1455,6 +1631,12 @@ void DrawUI()
         DrawGameText(-52.0f, -86.0f, prompt, 0.96f, 0.78f, 0.32f);
     }
 
+    DrawGameText(left + 25.0f,
+                 -top + 46.0f,
+                 L"F1 회암 마을   F2 사냥터   F5 모니터   F6 잿불 들녘   F7 솔바람 고개",
+                 0.78f,
+                 0.72f,
+                 0.54f);
     DrawGameText(left + 25.0f,
                  -top + 24.0f,
                  L"WASD 이동   E 상호작용   F·좌클릭 공격   SPACE 회피   R 재시작   ESC 종료",
@@ -1533,6 +1715,17 @@ void ConfigureActors()
         DrawLakeEffects(actor.GetWorldPosition());
     };
 
+    for (const VillageState& village : g_Society.villages)
+    {
+        Actor& sign = g_Scene.Create<Actor>(g_Scene.Root(), village.center);
+        sign.name = "VillageSign";
+        const std::wstring label = village.name;
+        sign.onRender = [label](const Actor& actor, Renderer&)
+        {
+            const Vec2 screen = Project(actor.GetWorldPosition());
+            DrawGameText(screen.x - 40, screen.y + 50, label, 0.96f, 0.82f, 0.50f);
+        };
+    }
     for (size_t i = 0; i < g_Houses.size(); ++i)
     {
         g_Houses[i].name = "House";
@@ -1572,13 +1765,14 @@ void ConfigureActors()
     for (size_t i = 0; i < g_Npcs.size(); ++i)
     {
         g_Npcs[i].name = "Resident";
+        g_Npcs[i].canOccupy = IsWalkable;
         g_Npcs[i].culling = [i]()
         {
             return IsVisible(Project(g_Npcs[i].GetWorldPosition()));
         };
         g_Npcs[i].onUpdate = [i](Actor& actor, float dt)
         {
-            UpdateNpc(static_cast<Npc&>(actor), i, dt);
+            UpdateNpc(static_cast<Npc&>(actor), dt);
         };
         g_Npcs[i].onRender = [i](const Actor& actor, Renderer&)
         {
@@ -1724,6 +1918,32 @@ void Initialize(Renderer& renderer, int width, int height)
     InitializeWorld();
 }
 
+void TickSociety(float deltaTime)
+{
+    g_PlayerInTutorial = false;
+    g_Society.Update(deltaTime, g_Npcs);
+    g_Scene.UpdateSubtree(g_Npcs.GroupId(), deltaTime);
+}
+
+bool PrepareNavigation()
+{
+    return g_Society.BuildNavigationStep();
+}
+
+float NavigationProgress()
+{
+    return g_Society.NavigationProgress();
+}
+
+bool EnterVillage(int village)
+{
+    if (!PlacePlayerInVillage(village))
+        return false;
+    g_PlayerInTutorial = true;
+    ShowDialogue(L"마을 이동", g_Society.villages[village].name + L"에 도착했습니다.", 3.0f);
+    return true;
+}
+
 void Shutdown()
 {
     g_Renderer = nullptr;
@@ -1781,5 +2001,146 @@ void KeyUp(unsigned char key)
 SceneGraph& Graph()
 {
     return g_Scene;
+}
+
+MonitorScene CaptureMonitor()
+{
+    PROFILE_SCOPE("monitor.capture_tutorial");
+    MonitorScene scene;
+    scene.id = "tutorial";
+    scene.name = L"세 마을·숲·호수";
+    scene.objective = ObjectiveText();
+    scene.backgroundSimulation = true;
+    for (const VillageState& state : g_Society.villages)
+    {
+        MonitorSettlement village;
+        village.id = state.id;
+        village.name = state.name;
+        village.chaos = state.chaos;
+        village.residentDeaths = state.deaths;
+        village.residentAssaults = state.assaults;
+        village.treasury = state.treasury;
+        village.food = state.food;
+        village.trades = state.trades;
+        village.stateSource = "autonomous_society";
+        village.mood = state.chaos >= 60   ? L"극심한 혼란"
+                       : state.chaos >= 30 ? L"공포·혼란"
+                       : state.chaos > 0   ? L"동요·경계"
+                                           : L"일과 교류";
+        village.disposition = state.chaos >= 60   ? L"플레이어 적대·공포"
+                              : state.chaos >= 30 ? L"플레이어 불신"
+                              : state.chaos > 0   ? L"플레이어 경계"
+                                                  : L"중립";
+        for (int id : state.rumors)
+            village.rumors.push_back(g_Society.rumors[id].text);
+        scene.settlements.push_back(village);
+    }
+    for (const Npc& npc : g_Npcs)
+    {
+        MonitorEntity entity = DescribeMonitorActor(npc,
+                                                    scene.id,
+                                                    npc.displayName,
+                                                    "npc",
+                                                    npc.health <= 0       ? L"사망"
+                                                    : npc.IsKnockedBack() ? L"피격·넉백"
+                                                                          : npc.activity);
+        entity.health = npc.health;
+        entity.maxHealth = npc.maxHealth;
+        entity.coins = npc.coins;
+        entity.attackPower = npc.attackPower;
+        entity.defense = npc.defense;
+        entity.cargo = npc.cargo;
+        entity.destination = g_Society.villages[npc.destinationVillage].name;
+        for (int id : npc.knownRumors)
+            entity.rumors.push_back(g_Society.rumors[id].text);
+        entity.alive = npc.health > 0;
+        entity.present = entity.alive;
+        entity.settlement = g_Society.villages[npc.village].id;
+        entity.role = g_Society.JobName(npc);
+        entity.personality = g_Society.PersonalityName(npc);
+        scene.entities.push_back(entity);
+    }
+    MonitorEntity elia =
+        DescribeMonitorActor(g_EliaActor,
+                             scene.id,
+                             L"엘리아",
+                             "npc",
+                             g_Quest == QUEST_COMPLETE ? L"구출 완료·대기" : L"동생을 기다리는 중");
+    elia.settlement = g_Society.villages[0].id;
+    elia.coins = g_EliaActor.coins;
+    elia.health = g_EliaActor.health;
+    elia.maxHealth = g_EliaActor.maxHealth;
+    elia.attackPower = g_EliaActor.attackPower;
+    elia.defense = g_EliaActor.defense;
+    elia.role = L"주요 퀘스트 NPC";
+    elia.personality = g_Society.PersonalityName(g_EliaActor);
+    scene.entities.push_back(elia);
+    MonitorEntity boy =
+        DescribeMonitorActor(g_BoyActor,
+                             scene.id,
+                             L"아렌",
+                             "npc",
+                             g_Quest == QUEST_COMPLETE
+                                 ? L"귀환 완료"
+                                 : (g_Quest == RETURN_TO_ELIA
+                                        ? L"플레이어 동행"
+                                        : (g_Quest == FIND_BOY ? L"호숫가 대기" : L"실종·미발견")));
+    boy.settlement = g_Society.villages[0].id;
+    boy.coins = g_BoyActor.coins;
+    boy.health = g_BoyActor.health;
+    boy.maxHealth = g_BoyActor.maxHealth;
+    boy.attackPower = g_BoyActor.attackPower;
+    boy.defense = g_BoyActor.defense;
+    boy.role = L"구출 대상";
+    boy.personality = g_Society.PersonalityName(g_BoyActor);
+    boy.present = g_Quest >= FIND_BOY;
+    scene.entities.push_back(boy);
+    MonitorEntity player = DescribeMonitorActor(
+        g_PlayerActor,
+        scene.id,
+        L"플레이어",
+        "player",
+        g_PlayerActor.IsKnockedBack()
+            ? L"넉백"
+            : (g_AttackFlash > 0 ? L"공격" : (g_PlayerMoving ? L"이동" : L"대기")));
+    player.health = g_PlayerHealth;
+    player.maxHealth = PlayerState::Get().stats.maxHealth;
+    player.mana = PlayerState::Get().mana;
+    player.maxMana = PlayerState::MaxMana;
+    scene.entities.push_back(player);
+    for (const Monster& monster : g_Monsters)
+    {
+        MonitorEntity entity = DescribeMonitorActor(
+            monster,
+            scene.id,
+            L"안개 생물",
+            "monster",
+            !monster.alive
+                ? L"사망"
+                : (monster.IsKnockedBack() ? L"넉백"
+                                           : (g_Quest == DEFEAT_CREATURES ? L"추격" : L"대기")));
+        entity.health = (std::max)(0, monster.health);
+        entity.maxHealth = 32;
+        entity.alive = monster.alive;
+        entity.present = monster.alive;
+        scene.entities.push_back(entity);
+    }
+    for (const Animal& animal : g_Animals)
+    {
+        MonitorEntity entity = DescribeMonitorActor(
+            animal,
+            scene.id,
+            animal.kind == Animal::DEER ? L"사슴"
+                                        : (animal.kind == Animal::WOLF ? L"늑대" : L"멧돼지"),
+            "wildlife",
+            !animal.alive ? L"사망" : (animal.IsKnockedBack() ? L"넉백" : L"활동"));
+        entity.health = (std::max)(0, animal.health);
+        entity.maxHealth =
+            animal.kind == Animal::BOAR ? 60 : (animal.kind == Animal::WOLF ? 55 : 30);
+        entity.alive = animal.alive;
+        entity.present = animal.alive;
+        scene.entities.push_back(entity);
+    }
+    return scene;
 }
 } // namespace TutorialScene
