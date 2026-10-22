@@ -1,0 +1,130 @@
+{
+  "Human_7H.glb": {
+    "rigs": 1,
+    "skinned_meshes": 27,
+    "actions": 9,
+    "action_names": [
+      "Attack",
+      "BindPose",
+      "Idle",
+      "Jump",
+      "Run",
+      "TurnBase",
+      "TurnLeft",
+      "TurnRight",
+      "Walk"
+    ]
+  },
+  "Wolf.glb": {
+    "rigs": 1,
+    "skinned_meshes": 19,
+    "actions": 9,
+    "action_names": [
+      "Attack",
+      "BindPose",
+      "Idle",
+      "Jump",
+      "Run",
+      "TurnBase",
+      "TurnLeft",
+      "TurnRight",
+      "Walk"
+    ]
+  },
+  "Tiger.glb": {
+    "rigs": 1,
+    "skinned_meshes": 18,
+    "actions": 9,
+    "action_names": [
+      "Attack",
+      "BindPose",
+      "Idle",
+      "Jump",
+      "Run",
+      "TurnBase",
+      "TurnLeft",
+      "TurnRight",
+      "Walk"
+    ]
+  },
+  "Deer.glb": {
+    "rigs": 1,
+    "skinned_meshes": 28,
+    "actions": 9,
+    "action_names": [
+      "Attack",
+      "BindPose",
+      "Idle",
+      "Jump",
+      "Run",
+      "TurnBase",
+      "TurnLeft",
+      "TurnRight",
+      "Walk"
+    ]
+  },
+  "Human_7H.fbx": {
+    "rigs": 1,
+    "skinned_meshes": 27,
+    "actions": 9,
+    "action_names": [
+      "RIG_Human_7H|Attack",
+      "RIG_Human_7H|BindPose",
+      "RIG_Human_7H|Idle",
+      "RIG_Human_7H|Jump",
+      "RIG_Human_7H|Run",
+      "RIG_Human_7H|TurnBase",
+      "RIG_Human_7H|TurnLeft",
+      "RIG_Human_7H|TurnRight",
+      "RIG_Human_7H|Walk"
+    ]
+  },
+  "Wolf.fbx": {
+    "rigs": 1,
+    "skinned_meshes": 19,
+    "actions": 9,
+    "action_names": [
+      "RIG_Wolf|Attack",
+      "RIG_Wolf|BindPose",
+      "RIG_Wolf|Idle",
+      "RIG_Wolf|Jump",
+      "RIG_Wolf|Run",
+      "RIG_Wolf|TurnBase",
+      "RIG_Wolf|TurnLeft",
+      "RIG_Wolf|TurnRight",
+      "RIG_Wolf|Walk"
+    ]
+  },
+  "Tiger.fbx": {
+    "rigs": 1,
+    "skinned_meshes": 18,
+    "actions": 9,
+    "action_names": [
+      "RIG_Tiger|Attack",
+      "RIG_Tiger|BindPose",
+      "RIG_Tiger|Idle",
+      "RIG_Tiger|Jump",
+      "RIG_Tiger|Run",
+      "RIG_Tiger|TurnBase",
+      "RIG_Tiger|TurnLeft",
+      "RIG_Tiger|TurnRight",
+      "RIG_Tiger|Walk"
+    ]
+  },
+  "Deer.fbx": {
+    "rigs": 1,
+    "skinned_meshes": 28,
+    "actions": 9,
+    "action_names": [
+      "RIG_Deer|Attack",
+      "RIG_Deer|BindPose",
+      "RIG_Deer|Idle",
+      "RIG_Deer|Jump",
+      "RIG_Deer|Run",
+      "RIG_Deer|TurnBase",
+      "RIG_Deer|TurnLeft",
+      "RIG_Deer|TurnRight",
+      "RIG_Deer|Walk"
+    ]
+  }
+}

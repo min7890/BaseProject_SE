@@ -951,35 +951,15 @@ void DrawGroundTile(const Vec2& world)
         b += 0.01f;
     }
 
-    g_Renderer->DrawDiamond(screen.x, screen.y, 0.0f, 56.0f, 30.0f, r, g, b, 1.0f);
-
-    const int materialHash = std::abs(x * 19 + y * 31);
-    if (isVillage)
-    {
-
-        // Four inset cobbles per tile leave continuous dark mortar seams.
-        for (int u = 0; u < 2; ++u)
-            for (int v = 0; v < 2; ++v)
-            {
-                Vec2 stone =
-                    Project(Vec2(world.x + (u - 0.5f) * 0.48f, world.y + (v - 0.5f) * 0.48f));
-                float shade = 0.035f * float((materialHash + u + v) % 3);
-                g_Renderer->DrawDiamond(
-                    stone.x, stone.y, 0, 24, 12, 0.52f + shade, 0.47f + shade, 0.37f + shade, 1);
-            }
-    }
-    else if (!isLake && materialHash % 7 == 0)
-    {
-        g_Renderer->DrawSolidRect(screen.x + (materialHash % 9) - 4.0f,
-                                  screen.y + 3.0f,
-                                  0.0f,
-                                  2.0f,
-                                  9.0f,
-                                  0.24f,
-                                  0.34f,
-                                  0.20f,
-                                  0.58f);
-    }
+    if (isLake)
+        g_Renderer->DrawDiamond(screen.x, screen.y, 0, 56, 30, r, g, b, 1);
+    else
+        g_Renderer->DrawResource(isVillage                     ? "Terrain_Gravel_PBR_Tile"
+                                 : RoadDistance(world) < 1.85f ? "Terrain_DampEarth_PBR_Tile"
+                                                               : "Terrain_Moss_PBR_Tile",
+                                 screen.x,
+                                 screen.y,
+                                 0.58f);
 }
 
 void DrawLakeEffects(const Vec2& position)
@@ -1015,149 +995,27 @@ void DrawLakeEffects(const Vec2& position)
 void DrawHouse(const Vec2& position, int index)
 {
     const Vec2 p = Project(position);
-    if (!IsVisible(p))
+    if (!IsVisible(p, 240))
         return;
-    const float warm = 0.06f * (index % 2);
-    // Layered soft shadow cast by the building.
-    g_Renderer->DrawDiamond(
-        p.x + 20.0f, p.y - 2.0f, 0.0f, 145.0f, 34.0f, 0.01f, 0.012f, 0.015f, 0.18f);
-    g_Renderer->DrawDiamond(p.x + 15.0f, p.y, 0.0f, 125.0f, 28.0f, 0.01f, 0.012f, 0.015f, 0.26f);
-    // Plaster and stone wall material.
-    g_Renderer->DrawSolidRect(
-        p.x, p.y + 34.0f, 0.0f, 96.0f, 68.0f, 0.34f + warm, 0.29f, 0.22f, 1.0f);
-    for (int row = 0; row < 4; ++row)
-    {
-        for (int column = 0; column < 5; ++column)
-        {
-            const float offset = (row % 2) * 8.0f;
-            g_Renderer->DrawSolidRect(p.x - 37.0f + column * 18.0f + offset,
-                                      p.y + 10.0f + row * 13.0f,
-                                      0.0f,
-                                      14.0f,
-                                      3.0f,
-                                      0.22f,
-                                      0.20f,
-                                      0.17f,
-                                      0.42f);
-        }
-    }
-    // Dark timber frame.
-    g_Renderer->DrawSolidRect(
-        p.x - 43.0f, p.y + 35.0f, 0.0f, 7.0f, 66.0f, 0.14f, 0.075f, 0.04f, 1.0f);
-    g_Renderer->DrawSolidRect(
-        p.x + 43.0f, p.y + 35.0f, 0.0f, 7.0f, 66.0f, 0.14f, 0.075f, 0.04f, 1.0f);
-    g_Renderer->DrawSolidRect(p.x, p.y + 35.0f, 0.0f, 7.0f, 66.0f, 0.14f, 0.075f, 0.04f, 1.0f);
-    g_Renderer->DrawSolidRect(p.x, p.y + 54.0f, 0.0f, 92.0f, 6.0f, 0.14f, 0.075f, 0.04f, 1.0f);
-
-    // A pitched roof: broad trapezoid slope, shaded hip and substantial eaves.
-    const float roof[] = {
-        p.x - 61, p.y + 64, p.x + 49, p.y + 64, p.x + 29, p.y + 111, p.x - 30, p.y + 111};
-    g_Renderer->DrawQuad(roof, 0.27f, 0.12f, 0.075f, 1);
-    const float hip[] = {
-        p.x + 49, p.y + 64, p.x + 68, p.y + 76, p.x + 42, p.y + 116, p.x + 29, p.y + 111};
-    g_Renderer->DrawQuad(hip, 0.19f, 0.08f, 0.055f, 1);
-    for (int row = 0; row < 6; ++row)
-    {
-        float t0 = row / 6.0f, t1 = (row + 0.88f) / 6.0f;
-        float l0 = -61 + 31 * t0, r0 = 49 - 20 * t0;
-        float l1 = -61 + 31 * t1, r1 = 49 - 20 * t1;
-        int columns = 10 - row / 2;
-        for (int col = 0; col < columns; ++col)
-        {
-            float u0 = float(col) / columns + 0.012f, u1 = float(col + 1) / columns - 0.012f;
-            float tile[] = {p.x + l0 + (r0 - l0) * u0,
-                            p.y + 64 + 47 * t0,
-                            p.x + l0 + (r0 - l0) * u1,
-                            p.y + 64 + 47 * t0,
-                            p.x + l1 + (r1 - l1) * u1,
-                            p.y + 64 + 47 * t1,
-                            p.x + l1 + (r1 - l1) * u0,
-                            p.y + 64 + 47 * t1};
-            float variation = 0.025f * ((row * 7 + col * 3 + index) % 4);
-            g_Renderer->DrawQuad(tile, 0.43f + variation, 0.21f + variation, 0.12f + variation, 1);
-        }
-    }
-    g_Renderer->DrawSolidRect(p.x - 6, p.y + 63, 0, 114, 5, 0.12f, 0.065f, 0.035f, 1);
-    g_Renderer->DrawSolidRect(p.x, p.y + 113, 0, 64, 5, 0.52f, 0.29f, 0.16f, 1);
-
-    g_Renderer->DrawSolidRect(p.x, p.y + 19.0f, 0.0f, 20.0f, 38.0f, 0.15f, 0.09f, 0.06f, 1.0f);
-    for (int side = -1; side <= 1; side += 2)
-    {
-        const float windowX = p.x + side * 28.0f;
-        g_Renderer->DrawSolidRect(
-            windowX, p.y + 43.0f, 0.0f, 21.0f, 23.0f, 0.10f, 0.07f, 0.05f, 1.0f);
-        g_Renderer->DrawSolidRect(
-            windowX, p.y + 43.0f, 0.0f, 14.0f, 16.0f, 0.96f, 0.54f, 0.18f, 0.90f);
-        g_Renderer->DrawSolidRect(
-            windowX, p.y + 43.0f, 0.0f, 2.0f, 16.0f, 0.16f, 0.09f, 0.05f, 1.0f);
-    }
+    g_Renderer->DrawResource("Village_House", p.x, p.y, 1.05f);
+    g_Renderer->DrawResource(index % 2 ? "Barrel_Hooped" : "Crate", p.x + 46, p.y - 8, 0.7f);
 }
 
 void DrawTree(const Vec2& position, int index)
 {
     const Vec2 p = Project(position);
-    if (!IsVisible(p, 180))
-        return;
-    float scale = 0.8f + (index % 5) * 0.12f;
-    float sway = std::sin(g_GameTime * 1.2f + index) * 2.0f;
-    g_Renderer->DrawCircle(p.x + 18, p.y - 3, 0, 78 * scale, 22, 0.015f, 0.02f, 0.028f, 0.26f);
-    g_Renderer->DrawCircle(p.x + 6, p.y, 0, 38 * scale, 11, 0.01f, 0.015f, 0.02f, 0.4f);
-    g_Renderer->DrawSolidRect(
-        p.x, p.y + 34 * scale, 0, 14 * scale, 68 * scale, 0.24f, 0.16f, 0.095f, 1);
-    for (int bark = 0; bark < 3; ++bark)
-        g_Renderer->DrawSolidRect(
-            p.x - 5 + bark * 4, p.y + 30 * scale, 0, 2, 50 * scale, 0.12f, 0.08f, 0.05f, 0.7f);
-    for (int branch = -1; branch <= 1; branch += 2)
+    if (IsVisible(p, 220))
     {
-        float q[] = {p.x - 4,
-                     p.y + 30 * scale,
-                     p.x + 5,
-                     p.y + 34 * scale,
-                     p.x + branch * 29 * scale,
-                     p.y + 65 * scale,
-                     p.x + branch * 24 * scale,
-                     p.y + 66 * scale};
-        g_Renderer->DrawQuad(q, 0.22f, 0.14f, 0.08f, 1);
-    }
-    // Distinct crowns: layered conifers and irregular broadleaf clusters.
-    if (index % 3 == 0)
-    {
-        for (int layer = 0; layer < 4; ++layer)
-        {
-            float w = (75 - layer * 14) * scale, y = p.y + (45 + layer * 19) * scale;
-            float q[] = {p.x - w / 2 + sway,
-                         y,
-                         p.x + w / 2 + sway,
-                         y,
-                         p.x + 5 + sway,
-                         y + 39 * scale,
-                         p.x - 5 + sway,
-                         y + 39 * scale};
-            g_Renderer->DrawQuad(q, 0.085f + layer * 0.015f, 0.20f + layer * 0.025f, 0.15f, 1);
-        }
-    }
-    else
-    {
-        for (int cluster = 0; cluster < 8; ++cluster)
-        {
-            float angle = cluster * 2.399f + index;
-            float cx = p.x + std::cos(angle) * 25 * scale + sway;
-            float cy = p.y + (75 + std::sin(angle) * 20) * scale;
-            g_Renderer->DrawCircle(cx, cy, 0, 53 * scale, 44 * scale, 0.095f, 0.22f, 0.14f, 1);
-            for (int leaf = 0; leaf < 5; ++leaf)
-            {
-                float la = leaf * 1.7f + cluster;
-                g_Renderer->DrawCircle(cx + std::cos(la) * 15 * scale,
-                                       cy + std::sin(la) * 12 * scale,
-                                       0,
-                                       15 * scale,
-                                       9 * scale,
-                                       0.16f,
-                                       0.31f,
-                                       0.19f,
-                                       0.65f);
-            }
-        }
+        const Vec2 player = Project(g_PlayerActor.GetWorldPosition());
+        const bool obscuresPlayer =
+            std::fabs(player.x - p.x) < 55 && player.y > p.y && player.y < p.y + 145;
+        g_Renderer->DrawResource(index % 3 ? "Tree_Oak" : "Tree_Pine",
+                                 p.x,
+                                 p.y,
+                                 0.65f + (index % 5) * 0.07f,
+                                 0,
+                                 0,
+                                 obscuresPlayer ? 0.3f : 1.0f);
     }
 }
 
@@ -1172,79 +1030,21 @@ void DrawCharacter(const Vec2& position,
     const Vec2 p = Project(position);
     if (!IsVisible(p))
         return;
-    const float moveAmount = player ? (g_PlayerMoving ? 1.0f : 0.0f) : npcMotion;
-    const float phase = player ? g_GameTime * 10.0f : npcPhase;
-    const float walk = std::sin(phase) * 5.0f * moveAmount;
-    const float bob = std::fabs(std::sin(phase)) * 2.0f * moveAmount;
-
-    // Soft contact shadow with a wider translucent penumbra.
-    g_Renderer->DrawCircle(p.x + 5.0f, p.y, 0.0f, 43.0f, 14.0f, 0.01f, 0.012f, 0.018f, 0.16f);
-    g_Renderer->DrawCircle(p.x + 2.0f, p.y + 1.0f, 0.0f, 31.0f, 9.0f, 0.01f, 0.012f, 0.018f, 0.34f);
-    // Animated legs and boots.
-    g_Renderer->DrawSolidRect(
-        p.x - 7.0f + walk * 0.35f, p.y + 12.0f, 0.0f, 7.0f, 22.0f, 0.13f, 0.12f, 0.13f, 1.0f);
-    g_Renderer->DrawSolidRect(
-        p.x + 7.0f - walk * 0.35f, p.y + 12.0f, 0.0f, 7.0f, 22.0f, 0.13f, 0.12f, 0.13f, 1.0f);
-    g_Renderer->DrawSolidRect(
-        p.x - 8.0f + walk * 0.55f, p.y + 3.0f, 0.0f, 12.0f, 7.0f, 0.07f, 0.055f, 0.045f, 1.0f);
-    g_Renderer->DrawSolidRect(
-        p.x + 8.0f - walk * 0.55f, p.y + 3.0f, 0.0f, 12.0f, 7.0f, 0.07f, 0.055f, 0.045f, 1.0f);
-    // Tunic, belt, arms and cloak create a readable medieval silhouette.
-    g_Renderer->DrawDiamond(p.x,
-                            p.y + 29.0f + bob,
-                            0.0f,
-                            player ? 34.0f : 30.0f,
-                            46.0f,
-                            r * 0.65f,
-                            g * 0.65f,
-                            b * 0.65f,
-                            1.0f);
-    g_Renderer->DrawSolidRect(
-        p.x, p.y + 32.0f + bob, 0.0f, player ? 25.0f : 22.0f, 38.0f, r, g, b, 1.0f);
-    g_Renderer->DrawSolidRect(
-        p.x, p.y + 25.0f + bob, 0.0f, 28.0f, 5.0f, 0.20f, 0.11f, 0.055f, 1.0f);
-    g_Renderer->DrawSolidRect(p.x - 17.0f - walk * 0.25f,
-                              p.y + 32.0f + bob,
-                              0.0f,
-                              7.0f,
-                              29.0f,
-                              r * 0.82f,
-                              g * 0.82f,
-                              b * 0.82f,
-                              1.0f);
-    g_Renderer->DrawSolidRect(p.x + 17.0f + walk * 0.25f,
-                              p.y + 32.0f + bob,
-                              0.0f,
-                              7.0f,
-                              29.0f,
-                              r * 0.82f,
-                              g * 0.82f,
-                              b * 0.82f,
-                              1.0f);
-    // Neck, round head, hair and face highlight.
-    g_Renderer->DrawSolidRect(p.x, p.y + 51.0f + bob, 0.0f, 8.0f, 9.0f, 0.55f, 0.38f, 0.28f, 1.0f);
-    g_Renderer->DrawCircle(p.x, p.y + 61.0f + bob, 0.0f, 23.0f, 25.0f, 0.70f, 0.52f, 0.38f, 1.0f);
-    g_Renderer->DrawCircle(p.x - 2.0f,
-                           p.y + 68.0f + bob,
-                           0.0f,
-                           23.0f,
-                           13.0f,
-                           player ? 0.12f : 0.20f,
-                           player ? 0.12f : 0.14f,
-                           player ? 0.16f : 0.10f,
-                           1.0f);
-    g_Renderer->DrawSolidRect(
-        p.x + 6.0f, p.y + 62.0f + bob, 0.0f, 3.0f, 3.0f, 0.86f, 0.76f, 0.56f, 0.85f);
+    const float motion = player ? (g_PlayerMoving ? 1.0f : 0.0f) : npcMotion;
+    const float phase = motion > 0.05f ? (player ? g_GameTime * 10 : npcPhase) : 0;
+    const int direction =
+        player ? int(std::floor((std::atan2(g_Facing.y, g_Facing.x) + 3.141593f) / 1.570796f)) % 4
+               : 0;
+    g_Renderer->DrawCircle(p.x + 3, p.y, 0, 28, 9, 0.01f, 0.02f, 0.025f, 0.3f);
+    g_Renderer->DrawResource("Human_7H", p.x, p.y, 1, phase, direction);
 }
 
 void DrawMonster(const Monster& monster)
 {
     const Vec2 p = Project(monster.GetWorldPosition());
-    const float pulse = monster.IsKnockedBack() ? 0.0f : 3.0f * std::sin(g_GameTime * 7.0f);
-    g_Renderer->DrawDiamond(
-        p.x, p.y + 13.0f, 0.0f, 42.0f + pulse, 31.0f, 0.25f, 0.06f, 0.09f, 0.95f);
-    g_Renderer->DrawSolidRect(p.x - 8.0f, p.y + 17.0f, 0.0f, 5.0f, 4.0f, 0.95f, 0.72f, 0.30f, 1.0f);
-    g_Renderer->DrawSolidRect(p.x + 8.0f, p.y + 17.0f, 0.0f, 5.0f, 4.0f, 0.95f, 0.72f, 0.30f, 1.0f);
+    if (IsVisible(p))
+        g_Renderer->DrawResource(
+            "Tiger", p.x, p.y, 0.85f, monster.IsKnockedBack() ? 0 : g_GameTime * 8);
 }
 
 void DrawAnimal(const Animal& animal)
@@ -1252,67 +1052,14 @@ void DrawAnimal(const Animal& animal)
     const Vec2 p = Project(animal.GetWorldPosition());
     if (!IsVisible(p))
         return;
-    const float step =
-        animal.IsKnockedBack() ? 0.0f : std::sin(g_GameTime * 8.0f + animal.animationOffset) * 4.0f;
-    float r = 0.42f, g = 0.30f, b = 0.20f;
-    float bodyWidth = 42.0f, bodyHeight = 24.0f;
-    if (animal.kind == Animal::DEER)
-    {
-        r = 0.48f;
-        g = 0.34f;
-        b = 0.20f;
-        bodyWidth = 46.0f;
-    }
-    if (animal.kind == Animal::WOLF)
-    {
-        r = 0.30f;
-        g = 0.33f;
-        b = 0.35f;
-        bodyWidth = 44.0f;
-    }
-
-    g_Renderer->DrawCircle(p.x + 6.0f, p.y, 0.0f, 54.0f, 13.0f, 0.01f, 0.015f, 0.016f, 0.30f);
-    g_Renderer->DrawSolidRect(p.x - 12.0f + step * 0.2f,
-                              p.y + 9.0f,
-                              0.0f,
-                              5.0f,
-                              20.0f,
-                              r * 0.55f,
-                              g * 0.55f,
-                              b * 0.55f,
-                              1.0f);
-    g_Renderer->DrawSolidRect(p.x + 13.0f - step * 0.2f,
-                              p.y + 9.0f,
-                              0.0f,
-                              5.0f,
-                              20.0f,
-                              r * 0.55f,
-                              g * 0.55f,
-                              b * 0.55f,
-                              1.0f);
-    g_Renderer->DrawCircle(p.x, p.y + 23.0f, 0.0f, bodyWidth, bodyHeight, r, g, b, 1.0f);
-    g_Renderer->DrawCircle(
-        p.x + 23.0f, p.y + 31.0f, 0.0f, 22.0f, 20.0f, r * 0.92f, g * 0.92f, b * 0.92f, 1.0f);
-    g_Renderer->DrawCircle(p.x + 31.0f, p.y + 30.0f, 0.0f, 4.0f, 4.0f, 0.07f, 0.05f, 0.04f, 1.0f);
-
-    if (animal.kind == Animal::DEER)
-    {
-        g_Renderer->DrawSolidRect(
-            p.x + 19.0f, p.y + 45.0f, 0.0f, 3.0f, 19.0f, 0.25f, 0.15f, 0.08f, 1.0f);
-        g_Renderer->DrawSolidRect(
-            p.x + 28.0f, p.y + 45.0f, 0.0f, 3.0f, 19.0f, 0.25f, 0.15f, 0.08f, 1.0f);
-    }
-    else if (animal.kind == Animal::BOAR)
-    {
-        g_Renderer->DrawSolidRect(
-            p.x + 35.0f, p.y + 28.0f, 0.0f, 9.0f, 3.0f, 0.82f, 0.76f, 0.60f, 1.0f);
-    }
-    else
-    {
-        g_Renderer->DrawDiamond(p.x - 25.0f, p.y + 26.0f, 0.0f, 24.0f, 11.0f, r, g, b, 1.0f);
-        g_Renderer->DrawCircle(
-            p.x + 24.0f, p.y + 34.0f, 0.0f, 4.0f, 4.0f, 0.78f, 0.20f, 0.12f, 1.0f);
-    }
+    const char* model = animal.kind == Animal::DEER   ? "Deer"
+                        : animal.kind == Animal::WOLF ? "Wolf"
+                                                      : "Tiger";
+    g_Renderer->DrawResource(model,
+                             p.x,
+                             p.y,
+                             0.8f,
+                             animal.IsKnockedBack() ? 0 : g_GameTime * 8 + animal.animationOffset);
 }
 
 void DrawLantern(const Vec2& position)
@@ -1320,15 +1067,8 @@ void DrawLantern(const Vec2& position)
     const Vec2 p = Project(position);
     if (!IsVisible(p))
         return;
-    const float flicker = 0.92f + std::sin(g_GameTime * 11.0f + position.x) * 0.08f;
-    // Additive-looking glow is approximated with layered transparent circles.
-    g_Renderer->DrawCircle(
-        p.x, p.y + 49.0f, 0.0f, 100.0f, 82.0f, 0.95f, 0.40f, 0.08f, 0.045f * flicker);
-    g_Renderer->DrawCircle(
-        p.x, p.y + 49.0f, 0.0f, 62.0f, 52.0f, 1.0f, 0.52f, 0.12f, 0.09f * flicker);
-    g_Renderer->DrawSolidRect(p.x, p.y + 24.0f, 0.0f, 5.0f, 48.0f, 0.14f, 0.10f, 0.07f, 1.0f);
-    g_Renderer->DrawDiamond(p.x, p.y + 50.0f, 0.0f, 21.0f, 28.0f, 0.22f, 0.14f, 0.07f, 1.0f);
-    g_Renderer->DrawCircle(p.x, p.y + 50.0f, 0.0f, 10.0f, 15.0f, 1.0f, 0.64f, 0.18f, 0.95f);
+    g_Renderer->DrawResource("Lantern_Warm", p.x, p.y + 35, 1.2f);
+    g_Renderer->DrawEffect(p.x, p.y + 47, 13, 21, 1, g_GameTime);
 }
 
 void DrawMarker(const Vec2& position, float r, float g, float b)
@@ -1698,7 +1438,7 @@ void ConfigureActors()
     g_BootActor.onRender = [](const Actor& actor, Renderer& renderer)
     {
         Vec2 p = Project(actor.GetWorldPosition());
-        renderer.DrawSolidRect(p.x, p.y + 4, 0, 16, 9, 0.38f, 0.22f, 0.12f, 1);
+        renderer.DrawResource("Boot_Clue", p.x, p.y, 1);
     };
     AddMarker(
         g_BootActor,
@@ -1717,7 +1457,7 @@ void ConfigureActors()
     g_ReedsActor.onRender = [](const Actor& actor, Renderer& renderer)
     {
         Vec2 p = Project(actor.GetWorldPosition());
-        renderer.DrawDiamond(p.x, p.y + 8, 0, 28, 28, 0.08f, 0.05f, 0.11f, 1);
+        renderer.DrawResource("Reeds_Black", p.x, p.y, 0.8f);
     };
     AddMarker(
         g_ReedsActor,

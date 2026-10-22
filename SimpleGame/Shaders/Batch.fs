@@ -4,6 +4,7 @@ in vec2 v_UV;
 flat in vec4 v_Color;
 flat in int v_Shape;
 uniform sampler2D u_Atlas;
+uniform sampler2D u_Resources;
 uniform float u_Time;
 out vec4 FragColor;
 void main()
@@ -36,6 +37,8 @@ void main()
     }
     else if (v_Shape == 5)
         color.a *= texture(u_Atlas, v_UV).r;
+    else if (v_Shape == 6)
+        color *= texture(u_Resources, v_UV);
     if (color.a <= 0.001) discard;
     FragColor = color;
 }

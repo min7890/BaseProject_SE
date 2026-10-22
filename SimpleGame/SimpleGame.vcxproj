@@ -203,6 +203,10 @@
     <None Include="Shaders\SolidRect.fs" />
     <None Include="Shaders\Batch.fs" />
     <None Include="Shaders\Batch.vs" />
+    <None Include="..\resource\Greyhaven_Starter\runtime\world.atlas" />
+    <None Include="..\resource\Greyhaven_Starter\runtime\world.rgba" />
+    <None Include="..\resource\Greyhaven_Starter\source\bake_game_atlas.py" />
+    <None Include="..\resource\Greyhaven_Starter\source\test_game_atlas.cjs" />
     <None Include="Monitor\index.html" />
     <None Include="Monitor\style.css" />
     <None Include="Monitor\model.js" />

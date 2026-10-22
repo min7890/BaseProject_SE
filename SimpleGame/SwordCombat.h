@@ -67,17 +67,13 @@ void Draw(Renderer& renderer, Vec2 position, Vec2 facing, float remaining, Proje
     const Vec2 grip = tip(angle, 0.35f);
     const Vec2 end = tip(angle, remaining > 0 ? Reach : 1.6f);
     const float x = end.x - grip.x, y = end.y - grip.y;
-    const float length = (std::max)(0.001f, std::sqrt(x * x + y * y));
-    const Vec2 side(-y * 3 / length, x * 3 / length);
-    const float blade[] = {grip.x + side.x,
-                           grip.y + side.y,
-                           end.x,
-                           end.y,
-                           end.x - side.x,
-                           end.y - side.y,
-                           grip.x - side.x,
-                           grip.y - side.y};
-    renderer.DrawQuad(blade, 0.80f, 0.88f, 0.94f, 1);
-    renderer.DrawCircle(grip.x, grip.y, 0, 11, 8, 0.65f, 0.43f, 0.16f, 1);
+    renderer.DrawResource("Weapon_Sword",
+                          grip.x,
+                          grip.y,
+                          remaining > 0 ? 2.2f : 1.5f,
+                          0,
+                          0,
+                          1,
+                          std::atan2(y, x) - 1.570796f);
 }
 } // namespace SwordCombat

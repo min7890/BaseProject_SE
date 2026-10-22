@@ -16,6 +16,12 @@ class Renderer
     ~Renderer();
 
     bool IsInitialized() const;
+
+    bool HasResourceAtlas() const
+    {
+        return m_ResourceTexture != 0;
+    }
+
     void BeginFrame();
     void EndFrame();
     void FinishFrame();
@@ -38,6 +44,14 @@ class Renderer
     void SetLight(int index, float x, float y, float radius);
     void DrawEffect(float x, float y, float width, float height, int kind, float time);
     void DrawQuad(const float* points, float r, float g, float b, float a);
+    bool DrawResource(const std::string& name,
+                      float x,
+                      float y,
+                      float scale = 1,
+                      float phase = 0,
+                      int direction = 0,
+                      float opacity = 1,
+                      float rotation = 0);
 
     void DrawSolidRect(
         float x, float y, float z, float width, float height, float r, float g, float b, float a);
@@ -47,6 +61,16 @@ class Renderer
         float x, float y, float z, float width, float height, float r, float g, float b, float a);
 
   private:
+    struct ResourceSprite
+    {
+        float u, v, anchorX, anchorY, meters;
+    };
+
+    void LoadResourceAtlas();
+    std::map<std::string, std::vector<ResourceSprite>> m_ResourceSprites;
+    GLuint m_ResourceTexture = 0;
+    int m_ResourceAtlasSize = 0;
+
     struct Instance
     {
         float corners[8];

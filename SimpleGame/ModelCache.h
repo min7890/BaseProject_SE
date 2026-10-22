@@ -1,11 +1,8 @@
 #pragma once
 
-#include <array>
-#include <vector>
-
 class Renderer;
 
-// Cached primitive composition, including offsets, dimensions, color and animated limbs.
+// Hunting-level model IDs backed by the shared, immutable resource atlas.
 class ModelCache
 {
   public:
@@ -20,7 +17,7 @@ class ModelCache
         Count
     };
 
-    bool Initialize();
+    bool Initialize(const Renderer& renderer);
 
     bool LoadedFromDisk() const
     {
@@ -42,18 +39,6 @@ class ModelCache
               bool hideWeapon = false) const;
 
   private:
-    struct Part
-    {
-        int shape;
-        float x, y, width, height;
-        float r, g, b, a;
-        float swing;
-    };
-
-    std::array<std::vector<Part>, Count> m_Models;
     bool m_Loaded = false;
     bool m_Saved = false;
-    bool Load();
-    bool Save() const;
-    void Build();
 };

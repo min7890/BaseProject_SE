@@ -1,0 +1,606 @@
+{
+  "pack": "Greyhaven Starter",
+  "version": "0.1",
+  "authoring": "Blender 5.2",
+  "fps": 30,
+  "units": "metres",
+  "forward": "-Y",
+  "rigs": {
+    "RIG_Human_7H": {
+      "collection": "HUMAN | modular seven-head adult",
+      "bones": 18,
+      "clips": [
+        {
+          "name": "BindPose",
+          "action": "Human|BindPose",
+          "frames": [
+            1,
+            1
+          ],
+          "seconds": 0.0,
+          "loop": false,
+          "root_motion": "in_place"
+        },
+        {
+          "name": "Idle",
+          "action": "Human|Idle",
+          "frames": [
+            1,
+            61
+          ],
+          "seconds": 2.0,
+          "loop": true,
+          "root_motion": "in_place"
+        },
+        {
+          "name": "TurnBase",
+          "action": "Human|TurnBase",
+          "frames": [
+            1,
+            1
+          ],
+          "seconds": 0.0,
+          "loop": false,
+          "root_motion": "in_place"
+        },
+        {
+          "name": "Walk",
+          "action": "Human|Walk",
+          "frames": [
+            1,
+            33
+          ],
+          "seconds": 1.0666666666666667,
+          "loop": true,
+          "root_motion": "in_place"
+        },
+        {
+          "name": "Run",
+          "action": "Human|Run",
+          "frames": [
+            1,
+            23
+          ],
+          "seconds": 0.7333333333333333,
+          "loop": true,
+          "root_motion": "in_place"
+        },
+        {
+          "name": "TurnLeft",
+          "action": "Human|TurnLeft",
+          "frames": [
+            1,
+            25
+          ],
+          "seconds": 0.8,
+          "loop": false,
+          "root_motion": "yaw_90deg"
+        },
+        {
+          "name": "TurnRight",
+          "action": "Human|TurnRight",
+          "frames": [
+            1,
+            25
+          ],
+          "seconds": 0.8,
+          "loop": false,
+          "root_motion": "yaw_90deg"
+        },
+        {
+          "name": "Attack",
+          "action": "Human|Attack",
+          "frames": [
+            1,
+            25
+          ],
+          "seconds": 0.8,
+          "loop": false,
+          "root_motion": "in_place"
+        },
+        {
+          "name": "Jump",
+          "action": "Human|Jump",
+          "frames": [
+            1,
+            37
+          ],
+          "seconds": 1.2,
+          "loop": false,
+          "root_motion": "in_place"
+        }
+      ]
+    },
+    "RIG_Wolf": {
+      "collection": "WOLF | modular quadruped",
+      "bones": 21,
+      "clips": [
+        {
+          "name": "BindPose",
+          "action": "Wolf|BindPose",
+          "frames": [
+            1,
+            1
+          ],
+          "seconds": 0.0,
+          "loop": false,
+          "root_motion": "in_place"
+        },
+        {
+          "name": "Idle",
+          "action": "Wolf|Idle",
+          "frames": [
+            1,
+            61
+          ],
+          "seconds": 2.0,
+          "loop": true,
+          "root_motion": "in_place"
+        },
+        {
+          "name": "TurnBase",
+          "action": "Wolf|TurnBase",
+          "frames": [
+            1,
+            1
+          ],
+          "seconds": 0.0,
+          "loop": false,
+          "root_motion": "in_place"
+        },
+        {
+          "name": "Walk",
+          "action": "Wolf|Walk",
+          "frames": [
+            1,
+            33
+          ],
+          "seconds": 1.0666666666666667,
+          "loop": true,
+          "root_motion": "in_place"
+        },
+        {
+          "name": "Run",
+          "action": "Wolf|Run",
+          "frames": [
+            1,
+            23
+          ],
+          "seconds": 0.7333333333333333,
+          "loop": true,
+          "root_motion": "in_place"
+        },
+        {
+          "name": "TurnLeft",
+          "action": "Wolf|TurnLeft",
+          "frames": [
+            1,
+            25
+          ],
+          "seconds": 0.8,
+          "loop": false,
+          "root_motion": "yaw_90deg"
+        },
+        {
+          "name": "TurnRight",
+          "action": "Wolf|TurnRight",
+          "frames": [
+            1,
+            25
+          ],
+          "seconds": 0.8,
+          "loop": false,
+          "root_motion": "yaw_90deg"
+        },
+        {
+          "name": "Attack",
+          "action": "Wolf|Attack",
+          "frames": [
+            1,
+            25
+          ],
+          "seconds": 0.8,
+          "loop": false,
+          "root_motion": "in_place"
+        },
+        {
+          "name": "Jump",
+          "action": "Wolf|Jump",
+          "frames": [
+            1,
+            37
+          ],
+          "seconds": 1.2,
+          "loop": false,
+          "root_motion": "in_place"
+        }
+      ],
+      "behavior": "neutral_defensive",
+      "modularity": "Head, ears, body, neck, legs, feet, tail; same-species rig only. Antlers optional."
+    },
+    "RIG_Tiger": {
+      "collection": "TIGER | modular quadruped",
+      "bones": 21,
+      "clips": [
+        {
+          "name": "BindPose",
+          "action": "Tiger|BindPose",
+          "frames": [
+            1,
+            1
+          ],
+          "seconds": 0.0,
+          "loop": false,
+          "root_motion": "in_place"
+        },
+        {
+          "name": "Idle",
+          "action": "Tiger|Idle",
+          "frames": [
+            1,
+            61
+          ],
+          "seconds": 2.0,
+          "loop": true,
+          "root_motion": "in_place"
+        },
+        {
+          "name": "TurnBase",
+          "action": "Tiger|TurnBase",
+          "frames": [
+            1,
+            1
+          ],
+          "seconds": 0.0,
+          "loop": false,
+          "root_motion": "in_place"
+        },
+        {
+          "name": "Walk",
+          "action": "Tiger|Walk",
+          "frames": [
+            1,
+            33
+          ],
+          "seconds": 1.0666666666666667,
+          "loop": true,
+          "root_motion": "in_place"
+        },
+        {
+          "name": "Run",
+          "action": "Tiger|Run",
+          "frames": [
+            1,
+            23
+          ],
+          "seconds": 0.7333333333333333,
+          "loop": true,
+          "root_motion": "in_place"
+        },
+        {
+          "name": "TurnLeft",
+          "action": "Tiger|TurnLeft",
+          "frames": [
+            1,
+            25
+          ],
+          "seconds": 0.8,
+          "loop": false,
+          "root_motion": "yaw_90deg"
+        },
+        {
+          "name": "TurnRight",
+          "action": "Tiger|TurnRight",
+          "frames": [
+            1,
+            25
+          ],
+          "seconds": 0.8,
+          "loop": false,
+          "root_motion": "yaw_90deg"
+        },
+        {
+          "name": "Attack",
+          "action": "Tiger|Attack",
+          "frames": [
+            1,
+            25
+          ],
+          "seconds": 0.8,
+          "loop": false,
+          "root_motion": "in_place"
+        },
+        {
+          "name": "Jump",
+          "action": "Tiger|Jump",
+          "frames": [
+            1,
+            37
+          ],
+          "seconds": 1.2,
+          "loop": false,
+          "root_motion": "in_place"
+        }
+      ],
+      "behavior": "dangerous_predator",
+      "modularity": "Head, ears, body, neck, legs, feet, tail; same-species rig only. Antlers optional."
+    },
+    "RIG_Deer": {
+      "collection": "DEER | modular quadruped",
+      "bones": 21,
+      "clips": [
+        {
+          "name": "BindPose",
+          "action": "Deer|BindPose",
+          "frames": [
+            1,
+            1
+          ],
+          "seconds": 0.0,
+          "loop": false,
+          "root_motion": "in_place"
+        },
+        {
+          "name": "Idle",
+          "action": "Deer|Idle",
+          "frames": [
+            1,
+            61
+          ],
+          "seconds": 2.0,
+          "loop": true,
+          "root_motion": "in_place"
+        },
+        {
+          "name": "TurnBase",
+          "action": "Deer|TurnBase",
+          "frames": [
+            1,
+            1
+          ],
+          "seconds": 0.0,
+          "loop": false,
+          "root_motion": "in_place"
+        },
+        {
+          "name": "Walk",
+          "action": "Deer|Walk",
+          "frames": [
+            1,
+            33
+          ],
+          "seconds": 1.0666666666666667,
+          "loop": true,
+          "root_motion": "in_place"
+        },
+        {
+          "name": "Run",
+          "action": "Deer|Run",
+          "frames": [
+            1,
+            23
+          ],
+          "seconds": 0.7333333333333333,
+          "loop": true,
+          "root_motion": "in_place"
+        },
+        {
+          "name": "TurnLeft",
+          "action": "Deer|TurnLeft",
+          "frames": [
+            1,
+            25
+          ],
+          "seconds": 0.8,
+          "loop": false,
+          "root_motion": "yaw_90deg"
+        },
+        {
+          "name": "TurnRight",
+          "action": "Deer|TurnRight",
+          "frames": [
+            1,
+            25
+          ],
+          "seconds": 0.8,
+          "loop": false,
+          "root_motion": "yaw_90deg"
+        },
+        {
+          "name": "Attack",
+          "action": "Deer|Attack",
+          "frames": [
+            1,
+            25
+          ],
+          "seconds": 0.8,
+          "loop": false,
+          "root_motion": "in_place"
+        },
+        {
+          "name": "Jump",
+          "action": "Deer|Jump",
+          "frames": [
+            1,
+            37
+          ],
+          "seconds": 1.2,
+          "loop": false,
+          "root_motion": "in_place"
+        }
+      ],
+      "behavior": "gentle_herbivore",
+      "modularity": "Head, ears, body, neck, legs, feet, tail; same-species rig only. Antlers optional."
+    }
+  },
+  "static": [
+    {
+      "name": "Wall_Solid_2m",
+      "file": "Wall_Solid_2m.glb",
+      "triangles": 200,
+      "snap_grid_m": 2
+    },
+    {
+      "name": "Wall_Window_2m",
+      "file": "Wall_Window_2m.glb",
+      "triangles": 308,
+      "snap_grid_m": 2
+    },
+    {
+      "name": "Wall_Doorway_2m",
+      "file": "Wall_Doorway_2m.glb",
+      "triangles": 212,
+      "snap_grid_m": 2
+    },
+    {
+      "name": "Door_0p82m",
+      "file": "Door_0p82m.glb",
+      "triangles": 88,
+      "snap_grid_m": 2
+    },
+    {
+      "name": "Floor_2x2m",
+      "file": "Floor_2x2m.glb",
+      "triangles": 44,
+      "snap_grid_m": 2
+    },
+    {
+      "name": "Foundation_2x2m",
+      "file": "Foundation_2x2m.glb",
+      "triangles": 44,
+      "snap_grid_m": 2
+    },
+    {
+      "name": "Roof_Gable_2m",
+      "file": "Roof_Gable_2m.glb",
+      "triangles": 868,
+      "snap_grid_m": 2
+    },
+    {
+      "name": "Gable_End_2m",
+      "file": "Gable_End_2m.glb",
+      "triangles": 1,
+      "snap_grid_m": 2
+    },
+    {
+      "name": "Chimney_Stone",
+      "file": "Chimney_Stone.glb",
+      "triangles": 44,
+      "snap_grid_m": 2
+    },
+    {
+      "name": "Table_Oak",
+      "file": "Table_Oak.glb",
+      "triangles": 220,
+      "snap_grid_m": null
+    },
+    {
+      "name": "Stool",
+      "file": "Stool.glb",
+      "triangles": 92,
+      "snap_grid_m": null
+    },
+    {
+      "name": "Bed_Straw",
+      "file": "Bed_Straw.glb",
+      "triangles": 176,
+      "snap_grid_m": null
+    },
+    {
+      "name": "Crate",
+      "file": "Crate.glb",
+      "triangles": 68,
+      "snap_grid_m": null
+    },
+    {
+      "name": "Barrel_Hooped",
+      "file": "Barrel_Hooped.glb",
+      "triangles": 308,
+      "snap_grid_m": null
+    },
+    {
+      "name": "Clay_Pot",
+      "file": "Clay_Pot.glb",
+      "triangles": 196,
+      "snap_grid_m": null
+    },
+    {
+      "name": "Wood_Bowl",
+      "file": "Wood_Bowl.glb",
+      "triangles": 116,
+      "snap_grid_m": null
+    },
+    {
+      "name": "Tool_Axe",
+      "file": "Tool_Axe.glb",
+      "triangles": 56,
+      "snap_grid_m": null
+    },
+    {
+      "name": "Tool_Pickaxe",
+      "file": "Tool_Pickaxe.glb",
+      "triangles": 24,
+      "snap_grid_m": null
+    },
+    {
+      "name": "Weapon_Sword",
+      "file": "Weapon_Sword.glb",
+      "triangles": 44,
+      "snap_grid_m": null
+    },
+    {
+      "name": "Lantern_Warm",
+      "file": "Lantern_Warm.glb",
+      "triangles": 124,
+      "snap_grid_m": null
+    },
+    {
+      "name": "Tree_Oak",
+      "file": "Tree_Oak.glb",
+      "triangles": 276,
+      "snap_grid_m": null
+    },
+    {
+      "name": "Tree_Pine",
+      "file": "Tree_Pine.glb",
+      "triangles": 148,
+      "snap_grid_m": null
+    },
+    {
+      "name": "Grass_Tuft",
+      "file": "Grass_Tuft.glb",
+      "triangles": 14,
+      "snap_grid_m": null
+    },
+    {
+      "name": "Reeds_Black",
+      "file": "Reeds_Black.glb",
+      "triangles": 224,
+      "snap_grid_m": null
+    },
+    {
+      "name": "Rock_Limestone",
+      "file": "Rock_Limestone.glb",
+      "triangles": 20,
+      "snap_grid_m": null
+    },
+    {
+      "name": "Black_Crystal_Cluster",
+      "file": "Black_Crystal_Cluster.glb",
+      "triangles": 130,
+      "snap_grid_m": null
+    },
+    {
+      "name": "Ground_Tile_2m",
+      "file": "Ground_Tile_2m.glb",
+      "triangles": 12,
+      "snap_grid_m": null
+    }
+  ],
+  "notes": [
+    "Original modular kits are at zero in individual source .blend libraries.",
+    "Master file is a display assembly; use individual library or exports for origin-correct assets.",
+    "Behaviour labels describe art variants, not game AI.",
+    "No game source or integration modified."
+  ]
+}

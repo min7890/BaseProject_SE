@@ -20,6 +20,8 @@ Renderer::Renderer(int windowSizeX, int windowSizeY)
 
 Renderer::~Renderer()
 {
+    if (m_ResourceTexture)
+        glDeleteTextures(1, &m_ResourceTexture);
     ClearStaticBatches();
     if (m_BatchVAO)
         glDeleteVertexArrays(1, &m_BatchVAO);
@@ -242,6 +244,11 @@ void Renderer::Initialize(int windowSizeX, int windowSizeY)
     CreateFramebuffer();
     m_Initialized = (m_BatchShader != 0 && m_PostShader != 0 && m_BatchVAO != 0 &&
                      m_BatchBuffer != 0 && m_PostVAO != 0 && m_VBORect != 0);
+    if (m_Initialized)
+    {
+        LoadResourceAtlas();
+        m_Initialized = HasResourceAtlas();
+    }
 }
 
 bool Renderer::IsInitialized() const
@@ -472,6 +479,10 @@ void Renderer::ConfigureInstanceVAO(GLuint vao, GLuint buffer)
 
 void Renderer::BindBatch(GLuint vao, float offsetX, float offsetY)
 {
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, m_ResourceTexture);
+    glUseProgram(m_BatchShader);
+    glUniform1i(glGetUniformLocation(m_BatchShader, "u_Resources"), 1);
     Profiler::Get().Count("batch_state_submissions");
     glUseProgram(m_BatchShader);
     glUniform2f(m_BatchResolution, float(m_WindowSizeX), float(m_WindowSizeY));
@@ -563,6 +574,119 @@ void Renderer::DrawCircle(
 void Renderer::DrawQuad(const float* points, float r, float g, float b, float a)
 {
     QueueQuad(points, r, g, b, a, 0);
+}
+
+void Renderer::LoadResourceAtlas()
+{
+    PROFILE_SCOPE("resources.load_atlas");
+    const char* roots[] = {"../resource/Greyhaven_Starter/runtime/",
+                           "resource/Greyhaven_Starter/runtime/",
+                           "../../resource/Greyhaven_Starter/runtime/"};
+    for (const char* root : roots)
+    {
+        std::ifstream metadata(std::string(root) + "world.atlas");
+        std::ifstream pixels(std::string(root) + "world.rgba", std::ios::binary);
+        std::string signature;
+        int version = 0, count = 0;
+        if (!(metadata >> signature >> version >> count) || signature != "GREYHAVEN_ATLAS" ||
+            version != 1 || count < 1 || count > 256 || !pixels)
+            continue;
+        unsigned header[3] = {};
+        pixels.read(reinterpret_cast<char*>(header), sizeof(header));
+        if (!pixels || header[0] != 1 || header[1] != 3072 || header[2] != 3072)
+            continue;
+        std::vector<unsigned char> bytes(size_t(header[1]) * header[2] * 4);
+        pixels.read(reinterpret_cast<char*>(bytes.data()), bytes.size());
+        if (!pixels)
+            continue;
+        std::map<std::string, std::vector<ResourceSprite>> sprites;
+        for (int i = 0; i < count; ++i)
+        {
+            std::string name;
+            int direction = 0, frame = 0;
+            ResourceSprite sprite = {};
+            if (!(metadata >> name >> direction >> frame >> sprite.u >> sprite.v >>
+                  sprite.anchorX >> sprite.anchorY >> sprite.meters))
+                break;
+            if (direction < 0 || direction > 3 || frame < 0 || frame > 3 ||
+                !std::isfinite(sprite.meters) || sprite.meters <= 0)
+                break;
+            sprites[name].push_back(sprite);
+        }
+        size_t loaded = 0;
+        for (const auto& entry : sprites)
+            loaded += entry.second.size();
+        if (loaded != size_t(count))
+            continue;
+        m_ResourceSprites = std::move(sprites);
+        m_ResourceAtlasSize = int(header[1]);
+        glGenTextures(1, &m_ResourceTexture);
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, m_ResourceTexture);
+        glTexImage2D(GL_TEXTURE_2D,
+                     0,
+                     GL_RGBA8,
+                     header[1],
+                     header[2],
+                     0,
+                     GL_RGBA,
+                     GL_UNSIGNED_BYTE,
+                     bytes.data());
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glActiveTexture(GL_TEXTURE0);
+        Profiler::Get().Gauge("resources.atlas_bytes", double(bytes.size()));
+        Profiler::Get().Gauge("resources.frames", count);
+        return;
+    }
+    std::cerr << "[resources] Missing or invalid Greyhaven runtime atlas\n";
+}
+
+bool Renderer::DrawResource(const std::string& name,
+                            float x,
+                            float y,
+                            float scale,
+                            float phase,
+                            int direction,
+                            float opacity,
+                            float rotation)
+{
+    if (opacity <= 0 || m_Opacity <= 0 || scale <= 0)
+        return true;
+    if (!m_ResourceTexture)
+        return false;
+    const auto found = m_ResourceSprites.find(name);
+    if (found == m_ResourceSprites.end())
+        return false;
+    const auto& frames = found->second;
+    const size_t index =
+        frames.size() == 16
+            ? size_t(((direction % 4 + 4) % 4) * 4 + int(std::fabs(phase) * 0.63662f) % 4)
+            : 0;
+    const auto& sprite = frames[index];
+    const float size = sprite.meters * 36 * scale;
+    float points[8];
+    const float corners[] = {0, 0, 0, 1, 1, 1, 1, 0};
+    for (int i = 0; i < 4; ++i)
+    {
+        const float dx = (corners[i * 2] - sprite.anchorX) * size;
+        const float dy = (corners[i * 2 + 1] - sprite.anchorY) * size;
+        points[i * 2] = x + dx * std::cos(rotation) - dy * std::sin(rotation);
+        points[i * 2 + 1] = y + dx * std::sin(rotation) + dy * std::cos(rotation);
+    }
+    QueueQuad(points, 1, 1, 1, opacity, 6);
+    if (!m_Queue.empty())
+    {
+        auto& item = m_Queue.back();
+        item.uv[0] = (sprite.u + 0.5f) / m_ResourceAtlasSize;
+        item.uv[1] = (sprite.v + 0.5f) / m_ResourceAtlasSize;
+        item.uv[2] = (sprite.u + 191.5f) / m_ResourceAtlasSize;
+        item.uv[3] = (sprite.v + 191.5f) / m_ResourceAtlasSize;
+    }
+    Profiler::Get().Count("resources.sprite_submissions");
+    return true;
 }
 
 void Renderer::DrawEffect(float x, float y, float w, float h, int kind, float time)

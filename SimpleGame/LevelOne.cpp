@@ -674,19 +674,11 @@ void BuildMapActors()
                     {
                         bool road = Distance(Point(float(x), float(y)), kCamp) <= 5.5f ||
                                     x == LevelWorld::Center || y == LevelWorld::Center;
-                        float shade = ((x * 7 + y * 3) % 5) * 0.012f;
-                        g_Renderer->DrawDiamond(local.x,
-                                                local.y,
-                                                0,
-                                                57,
-                                                31,
-                                                road ? 0.43f : 0.16f + shade,
-                                                road ? 0.36f : 0.25f + shade,
-                                                road ? 0.24f : 0.17f,
-                                                1);
-                        if (road)
-                            g_Renderer->DrawDiamond(
-                                local.x + 3, local.y, 0, 18, 9, 0.55f, 0.47f, 0.33f, 0.65f);
+                        g_Renderer->DrawResource(road ? "Terrain_Gravel_PBR_Tile"
+                                                      : "Terrain_Moss_PBR_Tile",
+                                                 local.x,
+                                                 local.y,
+                                                 0.60f);
                     }
                 }
             }
@@ -754,8 +746,7 @@ void BuildMapActors()
         bed.onRender = [](const Actor& actor, Renderer& renderer)
         {
             Point p = Project(actor.GetWorldPosition());
-            renderer.DrawDiamond(p.x, p.y, 0, 53, 27, 0.28f, 0.24f, 0.15f, 1);
-            renderer.DrawDiamond(p.x, p.y + 3, 0, 43, 21, 0.37f, 0.43f, 0.30f, 1);
+            renderer.DrawResource("Bed_Straw", p.x, p.y, 0.7f);
         };
     }
     Actor& tent = g_Scene.Create<Actor>(camp, Point(-3, -1));
@@ -763,11 +754,7 @@ void BuildMapActors()
     tent.onRender = [](const Actor& actor, Renderer& renderer)
     {
         Point p = Project(actor.GetWorldPosition());
-        float roof[] = {p.x - 47, p.y, p.x - 6, p.y + 57, p.x + 38, p.y + 36, p.x + 55, p.y - 8};
-        renderer.DrawQuad(roof, 0.40f, 0.34f, 0.23f, 1);
-        float entrance[] = {
-            p.x - 47, p.y, p.x - 6, p.y + 57, p.x + 15, p.y - 7, p.x - 16, p.y - 16};
-        renderer.DrawQuad(entrance, 0.22f, 0.19f, 0.13f, 1);
+        renderer.DrawResource("Village_House", p.x, p.y, 0.7f);
     };
 }
 
@@ -868,7 +855,7 @@ void Initialize(Renderer& renderer, int width, int height)
     g_Renderer = &renderer;
     Resize(width, height);
     g_Random.seed(std::random_device{}());
-    g_Models.Initialize();
+    g_Models.Initialize(renderer);
     g_Stats = LevelWorld::Stats{};
     g_Health = g_Stats.maxHealth;
     g_Coins = g_Materials = g_WeaponBonus = g_Kills = 0;
