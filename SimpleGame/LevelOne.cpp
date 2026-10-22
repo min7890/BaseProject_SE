@@ -9,6 +9,7 @@
 #include "ActorCollection.h"
 #include "LevelActors.h"
 #include "PlayerState.h"
+#include "SwordCombat.h"
 #include <algorithm>
 #include <cmath>
 #include <cctype>
@@ -72,7 +73,7 @@ int g_Kills = 0;
 float g_Time = 0, g_Attack = 0, g_Invulnerable = 0, g_Dodge = 0, g_DodgeCooldown = 0;
 float g_MessageTime = 0, g_WalkPhase = 0;
 constexpr float kMaxMana = PlayerState::MaxMana, kManaCost = PlayerState::AttackManaCost,
-                kSwingDuration = 0.5f, kReach = 2.8f;
+                kSwingDuration = SwordCombat::Duration;
 float& g_Mana = PlayerState::Get().mana;
 float& g_ManaDelay = PlayerState::Get().manaDelay;
 Point g_AttackFacing;
@@ -226,18 +227,16 @@ void UpdateSwing(float previous)
     PROFILE_SCOPE("level1.UpdateSwing");
     if (previous <= 0)
         return;
-    float start = -1.35f + (1 - previous / kSwingDuration) * 2.7f;
-    float end = -1.35f + (1 - (std::max)(0.0f, g_Attack) / kSwingDuration) * 2.7f;
     for (size_t i = 0; i < g_Enemies.size(); ++i)
     {
         Enemy& enemy = g_Enemies[i];
         if (!enemy.IsActive() || enemy.health <= 0 || enemy.hitBySwing)
             continue;
-        Point direction = Direction(g_PlayerActor.GetWorldPosition(), enemy.GetWorldPosition());
-        float angle = std::atan2(g_AttackFacing.x * direction.y - g_AttackFacing.y * direction.x,
-                                 g_AttackFacing.x * direction.x + g_AttackFacing.y * direction.y);
-        if (Distance(g_PlayerActor.GetWorldPosition(), enemy.GetWorldPosition()) <= kReach &&
-            angle >= start - 0.22f && angle <= end + 0.22f &&
+        if (SwordCombat::Hits(g_PlayerActor.GetWorldPosition(),
+                              g_AttackFacing,
+                              enemy.GetWorldPosition(),
+                              previous,
+                              g_Attack) &&
             ClearLine(g_PlayerActor.GetWorldPosition(), enemy.GetWorldPosition()))
         {
             enemy.hitBySwing = true;
@@ -465,42 +464,8 @@ void UpdateEnemy(Enemy& enemy, float dt)
 
 void DrawWeapon(Point position)
 {
-    float base = std::atan2(g_Attack > 0 ? g_AttackFacing.y : g_Facing.y,
-                            g_Attack > 0 ? g_AttackFacing.x : g_Facing.x);
-    float angle = base + (g_Attack > 0 ? -1.35f + (1 - g_Attack / kSwingDuration) * 2.7f : 0.6f);
-    auto tip = [&](float a, float reach)
-    {
-        Point p =
-            Project(MakePoint(position.x + std::cos(a) * reach, position.y + std::sin(a) * reach));
-        p.y += 26;
-        return p;
-    };
-    if (g_Attack > 0)
-    {
-        for (int i = 0; i < 8; ++i)
-        {
-            float a = (std::max)(base - 1.35f, angle - i * 0.07f);
-            float b = (std::max)(base - 1.35f, a - 0.07f);
-            Point p = tip(a, kReach), q = tip(b, kReach);
-            Point u = tip(b, kReach * 0.65f), v = tip(a, kReach * 0.65f);
-            float quad[] = {p.x, p.y, q.x, q.y, u.x, u.y, v.x, v.y};
-            g_Renderer->DrawQuad(quad, 0.72f, 0.86f, 1.0f, 0.30f * (1 - i / 8.0f));
-        }
-    }
-    Point grip = tip(angle, 0.35f);
-    Point end = tip(angle, g_Attack > 0 ? kReach : 1.6f);
-    Point axis = Direction(grip, end);
-    Point side = MakePoint(-axis.y * 3, axis.x * 3);
-    float blade[] = {grip.x + side.x,
-                     grip.y + side.y,
-                     end.x,
-                     end.y,
-                     end.x - side.x,
-                     end.y - side.y,
-                     grip.x - side.x,
-                     grip.y - side.y};
-    g_Renderer->DrawQuad(blade, 0.80f, 0.88f, 0.94f, 1);
-    g_Renderer->DrawCircle(grip.x, grip.y, 0, 11, 8, 0.65f, 0.43f, 0.16f, 1);
+    SwordCombat::Draw(
+        *g_Renderer, position, g_Attack > 0 ? g_AttackFacing : g_Facing, g_Attack, Project);
 }
 
 void DrawCamp(Point position)

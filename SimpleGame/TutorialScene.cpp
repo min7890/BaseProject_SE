@@ -23,6 +23,10 @@
 #include "TutorialActors.h"
 #include "VillageSociety.h"
 #include "PlayerState.h"
+#include "SwordCombat.h"
+#include <unordered_set>
+#include "WorldCollision.h"
+#include "WildernessPopulation.h"
 #include "TutorialScene.h"
 
 namespace
@@ -60,6 +64,8 @@ Vec2 g_Facing(0.7f, 0.7f);
 int& g_PlayerHealth = PlayerState::Get().health;
 float g_HitCooldown = 0.0f;
 float g_AttackFlash = 0.0f;
+Vec2 g_AttackFacing(0.7f, 0.7f);
+std::unordered_set<Actor::Id> g_SwingHits;
 float g_DodgeCooldown = 0.0f;
 float g_GameTime = 0.0f;
 bool g_PlayerMoving = false;
@@ -79,6 +85,8 @@ ActorCollection<Actor> g_Houses(g_Scene, "Houses");
 ActorCollection<Actor> g_Lanterns(g_Scene, "Lanterns");
 ActorCollection<Monster> g_Monsters(g_Scene, "Monsters");
 ActorCollection<Animal> g_Animals(g_Scene, "Animals");
+WildernessPopulation g_Wilderness(g_Scene, g_PlayerActor);
+std::shared_ptr<WorldCollision> g_Collision;
 
 float Distance(const Vec2& a, const Vec2& b)
 {
@@ -148,7 +156,7 @@ void ResetSociety()
         }
     };
     // Bump policy version when bounds, collision radii, or edge sampling change.
-    hashWord(3);
+    hashWord(4);
     hashWord(static_cast<std::uint32_t>(houses.size()));
     for (Vec2 point : houses)
         hashPosition(point);
@@ -157,25 +165,13 @@ void ResetSociety()
         hashPosition(point);
     hashPosition(lake);
     hashWord(lakeActive ? 1 : 0);
+    g_Collision = std::make_shared<WorldCollision>(houses, trees, lake, lakeActive);
+    const auto collision = g_Collision;
     g_Society.Reset(
         g_Npcs,
-        [houses, trees, lake, lakeActive](const Vec2& p)
+        [collision](Vec2 point)
         {
-            if (p.x < -28 || p.x > 32 || p.y < -25 || p.y > 33)
-                return false;
-            const float dx = (p.x - lake.x) / 3.5f, dy = (p.y - lake.y) / 2.6f;
-            if (lakeActive && dx * dx + dy * dy < 0.72f)
-                return false;
-            for (Vec2 house : houses)
-                if (std::fabs(p.x - house.x) < 1.15f && std::fabs(p.y - house.y) < 0.95f)
-                    return false;
-            for (Vec2 tree : trees)
-            {
-                const float x = p.x - tree.x, y = p.y - tree.y;
-                if (x * x + y * y < 0.46f * 0.46f)
-                    return false;
-            }
-            return true;
+            return collision->Walkable(point);
         },
         signature);
 }
@@ -198,9 +194,7 @@ void ResetGame()
         g_Npcs[i].SetActive(true);
         g_Npcs[i].SetVisible(true);
         g_Npcs[i].ResetHitReaction();
-        const Vec2 center = g_Society.villages[(i / 8) % 3].center;
-        g_Npcs[i].wander.home =
-            Vec2(center.x + float(i % 4) - 1.5f, center.y + (i % 8 < 4 ? -1.5f : 1.5f));
+        g_Npcs[i].wander.home = WorldLayout::Home(i);
         g_Npcs[i].SetWorldPosition(g_Npcs[i].wander.home);
         g_Npcs[i].wander.target = g_Npcs[i].wander.home;
         g_Npcs[i].wander.timer = 0.5f + float(i % 7) * 0.4f;
@@ -219,6 +213,7 @@ void ResetGame()
     PlacePlayerInVillage(0);
     g_BoyActor.SetWorldPosition(Vec2(9.0f, 7.9f));
     g_Monsters.clear();
+    g_Wilderness.Reset();
     for (size_t i = 0; i < g_Animals.size(); ++i)
     {
         g_Animals[i].SetWorldPosition(g_Animals[i].home);
@@ -235,20 +230,19 @@ struct RoadSegment
     Vec2 a, b;
 };
 
-const RoadSegment kRoads[] = {{Vec2(-22, -1), Vec2(4, -1)},
-                              {Vec2(-5, -18), Vec2(-5, 16)},
-                              {Vec2(-17, -10), Vec2(-17, 11)},
-                              {Vec2(-22, 10), Vec2(1, 10)},
-                              {Vec2(-18, -10), Vec2(1, -10)},
-                              {Vec2(0, -1), Vec2(7, 6)},
-                              {Vec2(7, 6), Vec2(9, 7.2f)},
-                              {Vec2(4, -1), Vec2(21, -14)},
-                              {Vec2(17, -14), Vec2(25, -14)},
-                              {Vec2(-5, 16), Vec2(-5, 25)},
-                              {Vec2(-5, 25), Vec2(24, 25)},
-                              {Vec2(21, -14), Vec2(28, -14)},
-                              {Vec2(28, -14), Vec2(28, 25)},
-                              {Vec2(28, 25), Vec2(20, 25)}};
+const std::vector<RoadSegment> kRoads = []()
+{
+    std::vector<RoadSegment> roads = {
+        {Vec2(-10, 0), Vec2(0, -1)}, {Vec2(0, -1), Vec2(7, 6)}, {Vec2(7, 6), Vec2(9, 7.2f)}};
+    for (int v = 0; v < WorldLayout::VillageCount; ++v)
+    {
+        const Vec2 center = WorldLayout::Center(v);
+        roads.push_back({center, WorldLayout::Center((v + 1) % WorldLayout::VillageCount)});
+        roads.push_back({Vec2(center.x - 8, center.y), Vec2(center.x + 8, center.y)});
+        roads.push_back({Vec2(center.x, center.y - 7), Vec2(center.x, center.y + 7)});
+    }
+    return roads;
+}();
 
 float RoadDistance(const Vec2& p)
 {
@@ -269,174 +263,17 @@ void InitializeWorld()
 {
     PROFILE_SCOPE("tutorial.InitializeWorld");
     g_Npcs.clear();
-    g_Npcs.Emplace(Vec2(-4.5f, -3.0f),
-                   0.38f,
-                   0.48f,
-                   0.56f,
-                   L"경비병 토마스",
-                   L"민원은 촌장에게, 괴물은 나에게. 세금은... 더 무서운 곳에 내시오.",
-                   0.1f);
-    g_Npcs.Emplace(Vec2(-2.5f, 0.4f),
-                   0.55f,
-                   0.30f,
-                   0.20f,
-                   L"대장장이",
-                   L"호수 안개는 좋은 쇠를 녹슬게 하지. 쇠를 낭비하는 건 뭐든 싫어.",
-                   0.7f);
-    g_Npcs.Emplace(Vec2(-4.0f, 1.6f),
-                   0.44f,
-                   0.30f,
-                   0.18f,
-                   L"잡화상",
-                   L"세상이 끝난다고? 그럼 등불을 두 개 사시오. 둘 다 필요할 테니.",
-                   1.3f);
-    g_Npcs.Emplace(Vec2(1.4f, -2.0f),
-                   0.50f,
-                   0.46f,
-                   0.34f,
-                   L"노인 로완",
-                   L"옛날엔 호수에 종이 있었지. 아니, 종 안에 호수가 있었나.",
-                   1.9f);
-    g_Npcs.Emplace(Vec2(2.0f, 0.8f),
-                   0.34f,
-                   0.48f,
-                   0.36f,
-                   L"약초상",
-                   L"검은 갈대는 약초가 아니야. 바구니를 물거든.",
-                   2.4f);
-    g_Npcs.Emplace(Vec2(-3.0f, -2.0f),
-                   0.48f,
-                   0.38f,
-                   0.52f,
-                   L"주민",
-                   L"따뜻한 불이 있다는 건 오늘이 아직 우리 것이라는 뜻이지.",
-                   2.9f);
-    g_Npcs.Emplace(Vec2(-1.0f, 1.8f),
-                   0.42f,
-                   0.42f,
-                   0.50f,
-                   L"방앗간 주인",
-                   L"밀가루가 좀 회색이지만 빵에서는 귀신 맛이 아주 조금만 나요.",
-                   3.4f);
-    g_Npcs.Emplace(Vec2(1.2f, 2.0f),
-                   0.52f,
-                   0.38f,
-                   0.28f,
-                   L"어부",
-                   L"일주일째 입질이 없어. 대신 누가 낚싯바늘을 자꾸 돌려줘.",
-                   4.1f);
-    g_Npcs.Emplace(Vec2(-5.8f, 0.3f),
-                   0.38f,
-                   0.44f,
-                   0.30f,
-                   L"농부",
-                   L"봄은 올 거요. 늘 그렇게 고집을 부렸으니까.",
-                   4.7f);
-    g_Npcs.Emplace(Vec2(-7.0f, -0.4f),
-                   0.45f,
-                   0.35f,
-                   0.25f,
-                   L"목수",
-                   L"집은 삐걱거려도 괜찮소. 대답만 하지 않으면 돼.",
-                   5.2f);
-    g_Npcs.Emplace(Vec2(-5.5f, 2.5f),
-                   0.32f,
-                   0.38f,
-                   0.50f,
-                   L"순찰병",
-                   L"밤에는 숲에 가지 마시오. 낮에도 별로 권하고 싶진 않지만.",
-                   5.8f);
-    g_Npcs.Emplace(Vec2(-2.0f, -3.6f),
-                   0.50f,
-                   0.42f,
-                   0.30f,
-                   L"빵집 주인",
-                   L"오늘 빵은 안 탔어요. 연기 나는 건 굴뚝 쪽일 겁니다. 아마도.",
-                   6.3f);
-    g_Npcs.Emplace(Vec2(0.8f, -3.7f),
-                   0.38f,
-                   0.30f,
-                   0.46f,
-                   L"재봉사",
-                   L"검은 실이 밤마다 길어져요. 잘라 놓으면 삐친 것처럼 꼬이고요.",
-                   6.8f);
-    g_Npcs.Emplace(Vec2(2.8f, -0.8f),
-                   0.35f,
-                   0.45f,
-                   0.42f,
-                   L"수도사",
-                   L"두려움은 죄가 아닙니다. 두려움 때문에 남을 버리는 것이 죄이지요.",
-                   7.4f);
-    g_Npcs.Emplace(Vec2(3.5f, 1.8f),
-                   0.55f,
-                   0.38f,
-                   0.24f,
-                   L"나무꾼",
-                   L"숲의 나무를 세어 봤소. 돌아올 때마다 한 그루씩 늘더군.",
-                   7.9f);
-    g_Npcs.Emplace(Vec2(-7.5f, -3.5f),
-                   0.40f,
-                   0.48f,
-                   0.33f,
-                   L"양치기",
-                   L"양 세 마리가 없어졌고 네 마리가 돌아왔소. 어느 놈이 남의 양인지 원.",
-                   8.5f);
-    g_Npcs.Emplace(Vec2(-0.2f, 3.0f),
-                   0.48f,
-                   0.34f,
-                   0.40f,
-                   L"주점 주인",
-                   L"종말이 오기 전에 외상값부터 갚으시오. 순서라는 게 있으니까.",
-                   9.0f);
-    g_Npcs.Emplace(Vec2(3.8f, -2.8f),
-                   0.38f,
-                   0.42f,
-                   0.52f,
-                   L"여행자",
-                   L"이 마을 지도 말인데, 호수가 어제보다 가까워진 것 같소.",
-                   9.5f);
-    g_Npcs.Emplace(Vec2(-6.2f, 4.2f),
-                   0.48f,
-                   0.42f,
-                   0.34f,
-                   L"석공",
-                   L"성당 돌에는 글자가 있어. 해가 지면 안쪽으로 파고들지만.",
-                   10.1f);
-    g_Npcs.Emplace(Vec2(4.2f, 0.2f),
-                   0.52f,
-                   0.44f,
-                   0.30f,
-                   L"우편 배달부",
-                   L"받는 이가 백 년 전에 죽었어도 편지는 배달해야지.",
-                   10.7f);
-    g_Npcs.Emplace(Vec2(-3.8f, 4.6f),
-                   0.36f,
-                   0.48f,
-                   0.45f,
-                   L"치료사",
-                   L"상처는 꿰맬 수 있어요. 기억은 아직 방법을 찾는 중이고요.",
-                   11.2f);
-    g_Npcs.Emplace(Vec2(5.0f, 2.8f),
-                   0.46f,
-                   0.36f,
-                   0.28f,
-                   L"사냥꾼",
-                   L"늑대는 눈을 마주치면 달아나지. 요즘 것들은 웃더군.",
-                   11.8f);
-    g_Npcs.Emplace(Vec2(-8.0f, 1.8f),
-                   0.42f,
-                   0.32f,
-                   0.48f,
-                   L"견습 학자",
-                   L"금서가 아니에요. 도서관이 지나치게 소심한 겁니다.",
-                   12.4f);
-    g_Npcs.Emplace(Vec2(1.8f, -4.8f),
-                   0.45f,
-                   0.48f,
-                   0.32f,
-                   L"우물지기",
-                   L"동전은 던지지 마시오. 밑에서 자꾸 거슬러 주니까.",
-                   12.9f);
+    for (int i = 0; i < WorldLayout::ResidentCount; ++i)
+    {
+        const Vec2 home = WorldLayout::Home(i);
+        g_Npcs.Emplace(home,
+                       0.28f + (i % 4) * 0.06f,
+                       0.32f + (i % 5) * 0.04f,
+                       0.30f + (i % 3) * 0.07f,
+                       L"주민",
+                       L"오가는 사람이 있어야 마을도 살아 있는 법이지요.",
+                       i * 0.37f);
+    }
 
     g_Houses.clear();
     g_Lanterns.clear();
@@ -445,7 +282,7 @@ void InitializeWorld()
         for (int side : {-1, 1})
             for (int row : {-1, 1})
                 g_Houses.Emplace(
-                    Vec2(village.center.x + side * 4.0f, village.center.y + row * 4.0f));
+                    Vec2(village.center.x + side * 6.0f, village.center.y + row * 5.0f));
         g_Lanterns.Emplace(Vec2(village.center.x - 3, village.center.y));
         g_Lanterns.Emplace(Vec2(village.center.x + 3, village.center.y));
     }
@@ -453,16 +290,15 @@ void InitializeWorld()
     g_Lanterns.Emplace(Vec2(6, 5));
     for (size_t i = 0; i < g_Npcs.size(); ++i)
     {
-        const Vec2 center = g_Society.villages[(i / 8) % 3].center;
-        const Vec2 home(center.x + float(i % 4) - 1.5f, center.y + (i % 8 < 4 ? -1.5f : 1.5f));
+        const Vec2 home = WorldLayout::Home(i);
         g_Npcs[i].SetWorldPosition(home);
         g_Npcs[i].wander = {home, home, 1.0f, 0.0f, false};
     }
 
     g_Trees.clear();
     // Distributed stands with road clearances and open gaps, not a central ring.
-    for (int y = -24; y <= 32; y += 2)
-        for (int x = -27; x <= 31; x += 2)
+    for (int y = WorldLayout::MinY + 1; y < WorldLayout::MaxY; y += 3)
+        for (int x = WorldLayout::MinX + 1; x < WorldLayout::MaxX; x += 3)
         {
             unsigned int h = static_cast<unsigned int>((x + 40) * 73856093u) ^
                              static_cast<unsigned int>((y + 40) * 19349663u);
@@ -471,12 +307,9 @@ void InitializeWorld()
             Vec2 p(x + float(h % 13) * 0.09f, y + float((h >> 8) % 11) * 0.09f);
             bool square = false;
             for (const VillageState& village : g_Society.villages)
-                if (Distance(p, village.center) < 7.0f)
+                if (Distance(p, village.center) < 10.5f)
                     square = true;
             if (square || RoadDistance(p) < 2.0f || Distance(p, Vec2(10.4f, 8.8f)) < 5.5f)
-                continue;
-            bool village = p.x > -24 && p.x < 3 && p.y > -17 && p.y < 17;
-            if (village && h % 11 != 0)
                 continue;
             bool blocked = false;
             for (const Actor& house : g_Houses)
@@ -571,24 +404,7 @@ bool InsideLake(const Vec2& point)
 
 bool IsWalkable(const Vec2& position)
 {
-    if (position.x < -28.0f || position.x > 32.0f || position.y < -25.0f || position.y > 33.0f)
-        return false;
-    if (InsideLake(position))
-        return false;
-
-    for (size_t i = 0; i < g_Houses.size(); ++i)
-    {
-        if (g_Houses[i].IsActive() &&
-            std::fabs(position.x - g_Houses[i].GetWorldPosition().x) < 1.15f &&
-            std::fabs(position.y - g_Houses[i].GetWorldPosition().y) < 0.95f)
-            return false;
-    }
-    for (size_t i = 0; i < g_Trees.size(); ++i)
-    {
-        if (g_Trees[i].IsActive() && Distance(position, g_Trees[i].GetWorldPosition()) < 0.46f)
-            return false;
-    }
-    return true;
+    return g_Collision && g_Collision->Walkable(position);
 }
 
 void TryMove(const Vec2& delta)
@@ -746,8 +562,26 @@ void Attack()
         return;
     PlayerState::Get().mana -= PlayerState::AttackManaCost;
     PlayerState::Get().manaDelay = PlayerState::ManaRecoveryDelay;
-    g_AttackFlash = 0.5f;
+    g_AttackFlash = SwordCombat::Duration;
+    g_AttackFacing = g_Facing;
+    g_SwingHits.clear();
+}
+
+void UpdateSwordSwing(float previous)
+{
+    if (previous <= 0 || g_PlayerActor.IsKnockedBack())
+        return;
+    PROFILE_SCOPE("tutorial.UpdateSwordSwing");
     const int attackPower = PlayerState::Get().stats.attack + PlayerState::Get().weaponBonus;
+    const Vec2 origin = g_PlayerActor.GetWorldPosition();
+    const auto canHit = [&](const Actor& actor)
+    {
+        return g_SwingHits.find(actor.GetId()) == g_SwingHits.end() &&
+               SwordCombat::Hits(
+                   origin, g_AttackFacing, actor.GetWorldPosition(), previous, g_AttackFlash) &&
+               SwordCombat::ClearLine(origin, actor.GetWorldPosition(), IsWalkable);
+    };
+    g_Wilderness.Attack(origin, g_AttackFacing, attackPower, previous, g_AttackFlash, g_SwingHits);
 
     // Quest actors (Elia and Aren) are deliberately excluded from damage targets.
     for (size_t residentIndex = 0; residentIndex < g_Npcs.size(); ++residentIndex)
@@ -756,12 +590,10 @@ void Attack()
         if (!npc.IsActive() || npc.health <= 0)
             continue;
 
-        const Vec2 origin = g_PlayerActor.GetWorldPosition();
         const Vec2 position = npc.GetWorldPosition();
-        const Vec2 toward(position.x - origin.x, position.y - origin.y);
-        if (Distance(origin, position) >= 1.4f ||
-            toward.x * g_Facing.x + toward.y * g_Facing.y <= -0.2f)
+        if (!canHit(npc))
             continue;
+        g_SwingHits.insert(npc.GetId());
 
         npc.health = (std::max)(0, npc.health - (std::max)(1, attackPower - npc.defense));
         g_Society.RecordAssault(npc, g_Npcs);
@@ -787,12 +619,9 @@ void Attack()
         Monster& monster = g_Monsters[i];
         if (!monster.IsActive() || !monster.alive)
             continue;
-        const Vec2 toward(monster.GetWorldPosition().x - g_PlayerActor.GetWorldPosition().x,
-                          monster.GetWorldPosition().y - g_PlayerActor.GetWorldPosition().y);
-        const float facingDot = toward.x * g_Facing.x + toward.y * g_Facing.y;
-        if (Distance(g_PlayerActor.GetWorldPosition(), monster.GetWorldPosition()) < 1.35f &&
-            facingDot > -0.2f)
+        if (canHit(monster))
         {
+            g_SwingHits.insert(monster.GetId());
             monster.health = (std::max)(0, monster.health - attackPower);
             monster.BeginHitReaction(g_PlayerActor.GetWorldPosition());
             if (monster.health <= 0)
@@ -810,10 +639,9 @@ void Attack()
             continue;
         const Vec2 toward(animal.GetWorldPosition().x - g_PlayerActor.GetWorldPosition().x,
                           animal.GetWorldPosition().y - g_PlayerActor.GetWorldPosition().y);
-        const float facingDot = toward.x * g_Facing.x + toward.y * g_Facing.y;
-        if (Distance(g_PlayerActor.GetWorldPosition(), animal.GetWorldPosition()) < 1.4f &&
-            facingDot > -0.2f)
+        if (canHit(animal))
         {
+            g_SwingHits.insert(animal.GetId());
             animal.health = (std::max)(0, animal.health - attackPower);
             animal.BeginHitReaction(g_PlayerActor.GetWorldPosition());
             animal.direction = Normalize(toward);
@@ -995,8 +823,8 @@ void Update(float deltaTime)
         g_DialogueTimer -= deltaTime;
     if (g_HitCooldown > 0.0f)
         g_HitCooldown -= deltaTime;
-    if (g_AttackFlash > 0.0f)
-        g_AttackFlash -= deltaTime;
+    const float previousAttack = g_AttackFlash;
+    g_AttackFlash = (std::max)(0.0f, g_AttackFlash - deltaTime);
     if (g_DodgeCooldown > 0.0f)
         g_DodgeCooldown -= deltaTime;
 
@@ -1029,10 +857,13 @@ void Update(float deltaTime)
         g_PlayerMoving = true;
         movement = Normalize(movement);
         g_Facing = movement;
-        const float speed = 3.0f;
+        const float speed = WorldLayout::PlayerSpeed;
         TryMove(Vec2(movement.x * speed * deltaTime, movement.y * speed * deltaTime));
     }
 
+    UpdateSwordSwing(previousAttack);
+    if (g_Keys['f'])
+        Attack();
     if (g_Quest == DEFEAT_CREATURES)
     {
         bool living = false;
@@ -1404,25 +1235,6 @@ void DrawCharacter(const Vec2& position,
                            1.0f);
     g_Renderer->DrawSolidRect(
         p.x + 6.0f, p.y + 62.0f + bob, 0.0f, 3.0f, 3.0f, 0.86f, 0.76f, 0.56f, 0.85f);
-    if (player)
-    {
-        g_Renderer->DrawSolidRect(
-            p.x - 20.0f, p.y + 29.0f + bob, 0.0f, 5.0f, 38.0f, 0.72f, 0.72f, 0.66f, 1.0f);
-        if (g_AttackFlash > 0.0f)
-        {
-            const Vec2 projectedFacing((g_Facing.x - g_Facing.y) * 24.0f,
-                                       -(g_Facing.x + g_Facing.y) * 12.0f);
-            g_Renderer->DrawDiamond(p.x + projectedFacing.x,
-                                    p.y + 25.0f + projectedFacing.y,
-                                    0.0f,
-                                    48.0f,
-                                    18.0f,
-                                    0.90f,
-                                    0.78f,
-                                    0.38f,
-                                    0.75f);
-        }
-    }
 }
 
 void DrawMonster(const Monster& monster)
@@ -1633,7 +1445,7 @@ void DrawUI()
 
     DrawGameText(left + 25.0f,
                  -top + 46.0f,
-                 L"F1 회암 마을   F2 사냥터   F5 모니터   F6 잿불 들녘   F7 솔바람 고개",
+                 L"F1 회암  F2 사냥터  F5 모니터  F6 잿불  F7 솔바람  F8 은빛  F9 황혼",
                  0.78f,
                  0.72f,
                  0.54f);
@@ -1688,23 +1500,43 @@ void ConfigureActors()
 {
     Actor& terrain = g_Scene.Create<Actor>(g_Scene.Root());
     terrain.name = "Terrain";
-    for (int y = -25; y <= 33; ++y)
+    terrain.SetLayer(ActorLayer::Ground);
+    terrain.onRender = [](const Actor&, Renderer&)
     {
-        for (int x = -28; x <= 32; ++x)
+        const Vec2 player = g_PlayerActor.GetWorldPosition();
+        const int radius = int(std::ceil(g_WindowWidth / 108.0f + g_WindowHeight / 56.0f)) + 8;
+        const int minX = (std::max)(WorldLayout::MinX, int(std::floor(player.x)) - radius);
+        const int maxX = (std::min)(WorldLayout::MaxX, int(std::ceil(player.x)) + radius);
+        const int minY = (std::max)(WorldLayout::MinY, int(std::floor(player.y)) - radius);
+        const int maxY = (std::min)(WorldLayout::MaxY, int(std::ceil(player.y)) + radius);
+        for (int y = minY; y <= maxY; ++y)
+            for (int x = minX; x <= maxX; ++x)
+                DrawGroundTile(Vec2(float(x), float(y)));
+    };
+    g_Wilderness.Configure(
+        IsWalkable,
+        [](Vec2 point)
         {
-            Actor& tile = g_Scene.Create<Actor>(terrain, Vec2(float(x), float(y)));
-            tile.name = "GroundTile";
-            tile.culling = [&tile]()
-            {
-                return IsVisible(Project(tile.GetWorldPosition()), 70);
-            };
-            tile.SetLayer(ActorLayer::Ground);
-            tile.onRender = [](const Actor& actor, Renderer&)
-            {
-                DrawGroundTile(actor.GetWorldPosition());
-            };
-        }
-    }
+            return IsVisible(Project(point));
+        },
+        [](const Monster& monster)
+        {
+            DrawMonster(monster);
+        },
+        [](int baseDamage, Vec2 source)
+        {
+            if (!g_PlayerInTutorial || g_HitCooldown > 0 || g_PlayerHealth <= 0)
+                return;
+            g_PlayerHealth = (std::max)(
+                0, g_PlayerHealth - (std::max)(1, baseDamage - PlayerState::Get().stats.defense));
+            g_HitCooldown = 0.7f;
+            g_PlayerActor.BeginHitReaction(source);
+            g_AttackFlash = 0;
+        },
+        []()
+        {
+            return g_PlayerInTutorial;
+        });
 
     Actor& lake = g_LakeActor;
     lake.name = "LakeRipples";
@@ -1815,6 +1647,17 @@ void ConfigureActors()
     {
         DrawCharacter(actor.GetWorldPosition(), 0.18f, 0.32f, 0.52f, true);
     };
+    Actor& sword = g_Scene.Create<Actor>(g_PlayerActor);
+    sword.name = "WorldPlayerSword";
+    sword.SetDepthOffset(0.001f);
+    sword.onRender = [](const Actor& actor, Renderer& renderer)
+    {
+        SwordCombat::Draw(renderer,
+                          actor.GetWorldPosition(),
+                          g_AttackFlash > 0 ? g_AttackFacing : g_Facing,
+                          g_AttackFlash,
+                          Project);
+    };
     g_EliaActor.name = "Elia";
     g_EliaActor.onRender = [](const Actor& actor, Renderer&)
     {
@@ -1923,6 +1766,7 @@ void TickSociety(float deltaTime)
     g_PlayerInTutorial = false;
     g_Society.Update(deltaTime, g_Npcs);
     g_Scene.UpdateSubtree(g_Npcs.GroupId(), deltaTime);
+    g_Wilderness.UpdateBackground(deltaTime);
 }
 
 bool PrepareNavigation()
@@ -2008,11 +1852,12 @@ MonitorScene CaptureMonitor()
     PROFILE_SCOPE("monitor.capture_tutorial");
     MonitorScene scene;
     scene.id = "tutorial";
-    scene.name = L"세 마을·숲·호수";
+    scene.name = L"다섯 마을·교역로·숲·호수";
     scene.objective = ObjectiveText();
     scene.backgroundSimulation = true;
-    for (const VillageState& state : g_Society.villages)
+    for (int v = 0; v < WorldLayout::VillageCount; ++v)
     {
+        const VillageState& state = g_Society.villages[v];
         MonitorSettlement village;
         village.id = state.id;
         village.name = state.name;
@@ -2022,6 +1867,17 @@ MonitorScene CaptureMonitor()
         village.treasury = state.treasury;
         village.food = state.food;
         village.trades = state.trades;
+        village.rumorDeliveries = state.rumorDeliveries;
+        village.hasMoodStatistics = true;
+        village.moodStatistics = g_Society.Statistics(v, g_Npcs);
+        if (v == 0)
+        {
+            ++village.moodStatistics.calm;
+            if (g_Quest >= FIND_BOY)
+                ++village.moodStatistics.calm;
+            else
+                ++village.moodStatistics.unobserved;
+        }
         village.stateSource = "autonomous_society";
         village.mood = state.chaos >= 60   ? L"극심한 혼란"
                        : state.chaos >= 30 ? L"공포·혼란"
@@ -2125,6 +1981,7 @@ MonitorScene CaptureMonitor()
         entity.present = monster.alive;
         scene.entities.push_back(entity);
     }
+    g_Wilderness.Capture(scene);
     for (const Animal& animal : g_Animals)
     {
         MonitorEntity entity = DescribeMonitorActor(

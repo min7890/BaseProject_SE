@@ -9,6 +9,7 @@
 #include "WorldMonitor.h"
 #include "TutorialScene.h"
 #include "LevelOne.h"
+#include "BuildIdentity.h"
 
 namespace
 {
@@ -63,7 +64,8 @@ void SpecialKey(int key, int, int)
         Profiler::Get().ToggleConsole();
         return;
     }
-    if (key != GLUT_KEY_F1 && key != GLUT_KEY_F2 && key != GLUT_KEY_F6 && key != GLUT_KEY_F7)
+    if (key != GLUT_KEY_F1 && key != GLUT_KEY_F2 && key != GLUT_KEY_F6 && key != GLUT_KEY_F7 &&
+        key != GLUT_KEY_F8 && key != GLUT_KEY_F9)
         return;
     for (int i = 0; i < 256; ++i)
     {
@@ -74,7 +76,11 @@ void SpecialKey(int key, int, int)
         g_FirstLevel = true;
     else
     {
-        const int village = key == GLUT_KEY_F6 ? 1 : key == GLUT_KEY_F7 ? 2 : 0;
+        const int village = key == GLUT_KEY_F6   ? 1
+                            : key == GLUT_KEY_F7 ? 2
+                            : key == GLUT_KEY_F8 ? 3
+                            : key == GLUT_KEY_F9 ? 4
+                                                 : 0;
         if (TutorialScene::EnterVillage(village))
             g_FirstLevel = false;
     }
@@ -136,7 +142,7 @@ void RenderLoading()
     Profiler::Get().SetScene("loading");
     g_Renderer->BeginScene(0.025f, 0.035f, 0.045f, 1.0f);
     g_Renderer->EndScene(0);
-    g_Renderer->DrawText(-240, 95, L"세 마을의 하루를 준비하는 중", 0.95f, 0.82f, 0.54f);
+    g_Renderer->DrawText(-240, 95, L"다섯 마을의 하루를 준비하는 중", 0.95f, 0.82f, 0.54f);
     g_Renderer->DrawText(-240, 50, g_LoadingText);
     g_Renderer->DrawSolidRect(0, 0, 0, 480, 14, 0.14f, 0.18f, 0.20f, 1);
     const float width = 480 * g_LoadingProgress;
@@ -258,8 +264,12 @@ int main(int argc, char** argv)
     glutInitWindowPosition(80, 60);
     glutInitWindowSize(g_WindowWidth, g_WindowHeight);
     glutCreateWindow("Greyhaven Tutorial Prototype");
-    SetWindowTextW(GetActiveWindow(),
-                   L"F1 회암 / F2 사냥터 / F5 모니터 / F6 잿불 들녘 / F7 솔바람 고개");
+    SetWindowTextW(GetActiveWindow(), BuildIdentity::WindowTitle);
+    std::cout << "Game revision: " << BuildIdentity::Revision << " | compiled: " << __DATE__ << " "
+              << __TIME__ << std::endl;
+    wchar_t executable[32768] = {};
+    if (GetModuleFileNameW(nullptr, executable, 32768) > 0)
+        std::wcout << L"Executable: " << executable << std::endl;
     glutSetOption(GLUT_ACTION_ON_WINDOW_CLOSE, GLUT_ACTION_GLUTMAINLOOP_RETURNS);
 
     glewExperimental = GL_TRUE;

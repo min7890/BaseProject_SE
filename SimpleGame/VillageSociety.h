@@ -1,6 +1,8 @@
 #pragma once
 
 #include "TutorialActors.h"
+#include "WorldLayout.h"
+#include "VillageStatistics.h"
 #include <array>
 #include <functional>
 
@@ -15,6 +17,7 @@ struct VillageState
     int treasury = 400;
     int food = 80;
     int trades = 0;
+    int rumorDeliveries = 0;
     std::vector<int> rumors;
 };
 
@@ -43,14 +46,19 @@ class VillageSociety
                   ActorCollection<Npc>& residents);
     const std::wstring& JobName(const Npc& npc) const;
     const std::wstring& PersonalityName(const Npc& npc) const;
-    std::array<VillageState, 3> villages;
+    VillageMoodStatistics Statistics(int village, const ActorCollection<Npc>& residents) const;
+    int LocatedVillage(Vec2 position) const;
+    std::array<VillageState, WorldLayout::VillageCount> villages;
     std::vector<SocialRumor> rumors;
 
   private:
     bool SegmentClear(Vec2 a, Vec2 b) const;
     void PlanRoute(Npc& npc, Vec2 target);
     bool MoveTo(Npc& npc, Vec2 target, float dt);
-    void Learn(Npc& npc, int rumor);
+    void Learn(Npc& npc, int rumor, int learnedAt);
+    bool SetMeeting(Npc& npc, bool value);
+    Vec2 MeetingPoint(const Npc& npc, int village) const;
+    std::array<int, WorldLayout::VillageCount> m_MeetingSlots = {};
     bool LoadNavigation();
     void SaveNavigation() const;
     std::function<bool(const Vec2&)> m_Walkable;

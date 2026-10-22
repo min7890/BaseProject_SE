@@ -1,5 +1,8 @@
 # 세 마을 자율 사회 프로토타입
 
+현재 다섯 마을로 확장되었다. 최신 배치·주민 수·물리적 소문 운송·분위기 통계는
+[FIVE_VILLAGES_EXPANSION.md](FIVE_VILLAGES_EXPANSION.md)가 아래 초기 규모 설명을 대체한다.
+
 플레이어 HP/MP 공유와 최신 NPC 전투 수치는
 [SHARED_PLAYER_VITALS.md](SHARED_PLAYER_VITALS.md)가 아래 초기 수치 설명을 대체한다.
 

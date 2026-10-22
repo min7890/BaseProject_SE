@@ -1,5 +1,8 @@
 # RPG 프로토타입 구현 현황
 
+후속 규모 확장(마을 5개·NPC 100명·일반 몬스터 100마리·분위기 통계)의 최신 기준은
+[FIVE_VILLAGES_EXPANSION.md](FIVE_VILLAGES_EXPANSION.md)를 참고한다.
+
 정리 기준: 2026-10-21
 
 브랜치: iss01_actor_Scene_Render

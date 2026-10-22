@@ -3,6 +3,48 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const model = require("./model.js");
 
+test("accepts five villages, 100 NPCs, wilderness respawn and mood distributions", () =>
+{
+    const data = fixture();
+    const scene = data.scenes[0];
+    const villageIds = ["greyhaven", "emberfield", "pinewatch", "silverbrook", "duskford"];
+    scene.settlements = villageIds.map((id, index) => ({
+        ...scene.settlements[0], id: "village_" + id, population: 20, rumor_deliveries: index,
+        mood_statistics: {calm: 10, working: 4, socializing: 2, traveling: 2,
+                          fearful: 1, unobserved: 1, dead: 0, security: 95, prosperity: 80}
+    }));
+    scene.entities = villageIds.flatMap((id, v) =>
+        Array.from({length: 20}, (_, i) => ({
+            ...entity("tutorial:npc:" + v + ":" + i),
+            settlement_id: "village_" + id, health: 100, max_health: 100
+        })));
+    scene.entities.push(...Array.from({length: 100}, (_, i) => ({
+        ...entity("tutorial:monster:" + i, "monster"),
+        settlement_id: "", health: i === 0 ? 0 : 70, max_health: 70,
+        alive: i !== 0, present: i !== 0,
+        state: i === 0 ? "다른 위치 재생성 대기" : "배회"
+    })));
+    Object.assign(scene.counts, {npc_total: 100, npc_present: 100,
+                                monster_total: 100, monster_alive: 99});
+    assert.equal(model.validate(data), data);
+    const totals = model.totals(data, "tutorial");
+    assert.equal(totals.villages, 5);
+    assert.equal(totals.npc_total, 100);
+    assert.equal(totals.monster_total, 100);
+    assert.equal(totals.monster_alive, 99);
+    assert.equal(model.entities(data, "tutorial", "monster", "재생성").length, 1);
+    const invalid = structuredClone(data);
+    invalid.scenes[0].settlements[0].mood_statistics.working = 3;
+    assert.throws(() => model.validate(invalid));
+    for (const [key, value] of [["fearful", -1], ["security", 101],
+                                ["prosperity", 0.5], ["dead", "1"]])
+    {
+        const malformed = structuredClone(data);
+        malformed.scenes[0].settlements[0].mood_statistics[key] = value;
+        assert.throws(() => model.validate(malformed));
+    }
+});
+
 test("accepts shared RPG-scale health and fractional mana in player snapshots", () =>
 {
     const data = fixture();

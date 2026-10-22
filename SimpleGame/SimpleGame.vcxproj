@@ -70,12 +70,22 @@
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Label="VerifiedGameTarget">
+    <!-- A distinct target avoids reusing the old executable/ILK after the artifact path change. -->
+    <TargetName>SimpleGameWorld</TargetName>
+    <LocalDebuggerCommand>$(TargetPath)</LocalDebuggerCommand>
+    <LocalDebuggerWorkingDirectory>$(ProjectDir)</LocalDebuggerWorkingDirectory>
+  </PropertyGroup>
+  <PropertyGroup Label="LocalBuildArtifacts" Condition="'$(LOCALAPPDATA)' != ''">
+    <!-- Keep compiler objects, PCH/PDB and tracking logs outside the synced source tree. -->
+    <IntDir>$(LOCALAPPDATA)\BaseProject_SE\Intermediate\$(ProjectName)\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
-    <LinkIncremental>true</LinkIncremental>
+    <LinkIncremental>false</LinkIncremental>
     <ExecutablePath>$(ExecutablePath)</ExecutablePath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
-    <LinkIncremental>true</LinkIncremental>
+    <LinkIncremental>false</LinkIncremental>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <LinkIncremental>false</LinkIncremental>
@@ -164,6 +174,12 @@
     <ClInclude Include="WorldMonitor.h" />
     <ClInclude Include="VillageSociety.h" />
     <ClInclude Include="PlayerState.h" />
+    <ClInclude Include="SwordCombat.h" />
+    <ClInclude Include="BuildIdentity.h" />
+    <ClInclude Include="WorldLayout.h" />
+    <ClInclude Include="WorldCollision.h" />
+    <ClInclude Include="VillageStatistics.h" />
+    <ClInclude Include="WildernessPopulation.h" />
     <ClInclude Include="stdafx.h" />
     <ClInclude Include="targetver.h" />
   </ItemGroup>
@@ -172,6 +188,7 @@
     <ClCompile Include="Profiler.cpp" />
     <ClCompile Include="WorldMonitor.cpp" />
     <ClCompile Include="VillageSociety.cpp" />
+    <ClCompile Include="WildernessPopulation.cpp" />
     <ClCompile Include="SimpleGame.cpp" />
     <ClCompile Include="stdafx.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>

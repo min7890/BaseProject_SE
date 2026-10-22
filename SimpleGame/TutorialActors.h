@@ -29,6 +29,7 @@ struct Npc : Actor
     std::wstring line;
     float animationOffset;
     NpcWander wander = {};
+    Vec2 workplace;
     int health = 3;
     float panicTime = 0.0f;
     int village = 0;
@@ -43,11 +44,14 @@ struct Npc : Actor
     int destinationVillage = 0;
     float actionTime = 0.0f;
     float routeRetry = 0.0f;
+    float stalledTime = 0.0f;
     float workTime = 0.0f;
     float mealTime = 0.0f;
     std::wstring activity;
     bool meeting = false;
     std::vector<int> knownRumors;
+    // Village where each rumor was learned; used to prove a physical delivery.
+    std::vector<int> rumorLearnedAt;
     std::vector<Vec2> route;
     size_t routeIndex = 0;
 };

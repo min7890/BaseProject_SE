@@ -137,7 +137,18 @@ void WriteScene(std::ostream& out, const MonitorScene& scene, const std::string&
             rumorComma = true;
             out << Quote(rumor);
         }
-        out << "]}";
+        out << "]";
+        out << ",\"rumor_deliveries\":" << settlement.rumorDeliveries;
+        if (settlement.hasMoodStatistics)
+        {
+            const VillageMoodStatistics& mood = settlement.moodStatistics;
+            out << ",\"mood_statistics\":{\"calm\":" << mood.calm << ",\"working\":" << mood.working
+                << ",\"socializing\":" << mood.socializing << ",\"traveling\":" << mood.traveling
+                << ",\"fearful\":" << mood.fearful << ",\"unobserved\":" << mood.unobserved
+                << ",\"dead\":" << mood.dead << ",\"security\":" << mood.security
+                << ",\"prosperity\":" << mood.prosperity << "}";
+        }
+        out << "}";
     }
     out << "],\"entities\":[";
     comma = false;

@@ -135,10 +135,33 @@
                 }
                 for (const [key, value] of [[ "마을 금고", village.treasury ],
                                             [ "식량·교역품", village.food ],
-                                            [ "누적 거래", village.trades ]])
+                                            [ "누적 거래", village.trades ],
+                                            [ "왕래로 도착한 소문", village.rumor_deliveries ]])
                 {
                     if (value !== undefined)
                         details.append(node("dt", key), node("dd", String(value)));
+                }
+                if (village.mood_statistics)
+                {
+                    const mood = village.mood_statistics;
+                    details.append(node("dt", "치안 지수"),
+                                   node("dd", mood.security + " / 100"),
+                                   node("dt", "경제 지수"),
+                                   node("dd", mood.prosperity + " / 100"));
+                    for (const [key, label] of [[ "calm", "평온" ],
+                                                [ "working", "작업" ],
+                                                [ "socializing", "교류" ],
+                                                [ "traveling", "이동" ],
+                                                [ "fearful", "공포" ],
+                                                [ "unobserved", "미확인" ]])
+                    {
+                        const percent = village.population
+                                            ? Math.round(mood[key] * 100 / village.population)
+                                            : 0;
+                        details.append(node("dt", label),
+                                       node("dd", mood[key] + "명 (" + percent + "%)"));
+                    }
+                    details.append(node("dt", "사망 명부"), node("dd", mood.dead + "명"));
                 }
                 card.append(details, node("p", "소문", "meta"));
                 const rumors = node("ul");

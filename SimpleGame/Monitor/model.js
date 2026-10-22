@@ -98,6 +98,22 @@ function validate(data)
                       village.rumors.every(value => string(value)),
                   "마을 상태가 올바르지 않습니다.");
             settlementIds.add(village.id);
+            if (village.mood_statistics !== undefined)
+            {
+                const mood = village.mood_statistics;
+                const states =
+                    [ "calm", "working", "socializing", "traveling", "fearful", "unobserved" ];
+                check(mood &&
+                          [...states, "dead", "security", "prosperity" ].every(
+                              key => Number.isSafeInteger(mood[key]) && mood[key] >= 0) &&
+                          mood.security <= 100 && mood.prosperity <= 100 &&
+                          states.reduce((sum, key) => sum + mood[key], 0) === village.population,
+                      "마을 분위기 통계와 인구가 일치하지 않습니다.");
+            }
+            check(village.rumor_deliveries === undefined ||
+                      (Number.isSafeInteger(village.rumor_deliveries) &&
+                       village.rumor_deliveries >= 0),
+                  "소문 운송 집계가 올바르지 않습니다.");
             for (const key of ["chaos",
                                "resident_deaths",
                                "resident_assaults",

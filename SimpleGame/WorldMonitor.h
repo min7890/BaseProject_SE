@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Actor.h"
+#include "VillageStatistics.h"
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -51,6 +52,9 @@ struct MonitorSettlement
     int treasury = 0;
     int food = 0;
     int trades = 0;
+    int rumorDeliveries = 0;
+    bool hasMoodStatistics = false;
+    VillageMoodStatistics moodStatistics;
     std::vector<std::wstring> rumors;
 };
 
