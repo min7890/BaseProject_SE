@@ -36,7 +36,8 @@ class ModelCache
               float phase = 0,
               float scale = 1,
               float opacity = 1,
-              bool hideWeapon = false) const;
+              bool hideWeapon = false,
+              float direction = 0) const;
 
   private:
     bool m_Loaded = false;

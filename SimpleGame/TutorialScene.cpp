@@ -554,17 +554,20 @@ void Interact()
     ShowDialogue(L"안내", L"주변에 상호작용할 대상이 없습니다.", 1.5f);
 }
 
-void Attack()
+bool Attack(const Vec2* aim = nullptr)
 {
     if (!g_PlayerActor.IsActive() || g_PlayerActor.IsKnockedBack())
-        return;
+        return false;
     if (g_AttackFlash > 0.0f || PlayerState::Get().mana < PlayerState::AttackManaCost)
-        return;
+        return false;
     PlayerState::Get().mana -= PlayerState::AttackManaCost;
     PlayerState::Get().manaDelay = PlayerState::ManaRecoveryDelay;
     g_AttackFlash = SwordCombat::Duration;
-    g_AttackFacing = g_Facing;
+    g_AttackFacing = aim ? *aim : g_Facing;
+    if (aim)
+        g_Facing = *aim;
     g_SwingHits.clear();
+    return true;
 }
 
 void UpdateSwordSwing(float previous)
@@ -671,6 +674,7 @@ void UpdateMonster(Monster& monster, float deltaTime)
     Vec2 direction =
         Normalize(Vec2(g_PlayerActor.GetWorldPosition().x - monster.GetWorldPosition().x,
                        g_PlayerActor.GetWorldPosition().y - monster.GetWorldPosition().y));
+    monster.modelDirection = ModelDirection(direction, monster.modelDirection, deltaTime);
     monster.SetWorldPosition(Vec2(monster.GetWorldPosition().x + (direction.x * 0.75f * deltaTime),
                                   monster.GetWorldPosition().y));
     monster.SetWorldPosition(
@@ -1043,8 +1047,12 @@ void DrawMonster(const Monster& monster)
 {
     const Vec2 p = Project(monster.GetWorldPosition());
     if (IsVisible(p))
-        g_Renderer->DrawResource(
-            "Tiger", p.x, p.y, 0.85f, monster.IsKnockedBack() ? 0 : g_GameTime * 8);
+        g_Renderer->DrawResource("Tiger",
+                                 p.x,
+                                 p.y,
+                                 0.85f,
+                                 monster.IsKnockedBack() ? 0 : g_GameTime * 8,
+                                 monster.modelDirection);
 }
 
 void DrawAnimal(const Animal& animal)
@@ -1572,9 +1580,18 @@ void KeyDown(unsigned char key)
         ResetGame();
 }
 
-void RequestAttack()
+void RequestAttack(int mouseX, int mouseY)
 {
-    Attack();
+    const Vec2 aim = SwordCombat::FacingFromCursor(mouseX,
+                                                   mouseY,
+                                                   g_WindowWidth,
+                                                   g_WindowHeight,
+                                                   Project(g_PlayerActor.GetWorldPosition()),
+                                                   27,
+                                                   14,
+                                                   g_Facing);
+    const bool accepted = Attack(&aim);
+    SwordCombat::LogMouseAttack("village", mouseX, mouseY, aim, accepted);
 }
 
 void KeyUp(unsigned char key)

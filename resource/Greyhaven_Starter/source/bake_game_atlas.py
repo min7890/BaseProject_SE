@@ -12,7 +12,7 @@ from mathutils import Vector, Matrix
 BASE = Path(__file__).resolve().parents[1]
 OUT = BASE / 'runtime'
 CELL = 192
-SIZE = CELL * 16
+SIZE = CELL * 24
 atlas = bytearray(SIZE * SIZE * 4)
 records = []
 
@@ -85,6 +85,8 @@ def bake(name, house=False):
     low = Vector([min(p[i] for p in points) for i in range(3)])
     high = Vector([max(p[i] for p in points) for i in range(3)])
     center = (low + high) / 2
+    if animated:
+        center.x = center.y = 0
     radius = max((high - low).length * 0.6, 0.2)
     camera_data = bpy.data.cameras.new('BakeCamera')
     camera = bpy.data.objects.new('BakeCamera', camera_data)
@@ -92,10 +94,10 @@ def bake(name, house=False):
     scene.camera = camera
     camera_data.type = 'ORTHO'
     camera_data.ortho_scale = radius * 2
-    directions = 4 if animated else 1
+    directions = 32 if animated else 1
     frames = 4 if animated else 1
     for direction in range(directions):
-        angle = math.pi / 4 + direction * math.pi / 2
+        angle = math.pi / 4 + direction * math.tau / directions
         camera.location = center + Vector((math.cos(angle), math.sin(angle), 0.85)) * 10
         camera.rotation_euler = (center - camera.location).to_track_quat('-Z', 'Y').to_euler()
         inverse = camera.rotation_euler.to_matrix().transposed()
@@ -112,7 +114,7 @@ def bake(name, house=False):
             values = array('f', [0]) * (CELL * CELL * 4)
             image.pixels.foreach_get(values)
             index = len(records)
-            left, bottom = (index % 16) * CELL, (index // 16) * CELL
+            left, bottom = (index % 24) * CELL, (index // 24) * CELL
             for y in range(CELL):
                 offset = ((bottom + y) * SIZE + left) * 4
                 row = values[y * CELL * 4:(y + 1) * CELL * 4]
@@ -133,10 +135,10 @@ for name in ['Human_7H', 'Wolf', 'Tiger', 'Deer', 'Tree_Oak', 'Tree_Pine',
 bake('Boot_Clue')
 bake('Village_House', house=True)
 with (OUT / 'world.rgba').open('wb') as output:
-    output.write(struct.pack('<III', 1, SIZE, SIZE))
+    output.write(struct.pack('<III', 2, SIZE, SIZE))
     output.write(atlas)
 with (OUT / 'world.atlas').open('w', encoding='ascii') as output:
-    output.write('GREYHAVEN_ATLAS 1 ' + str(len(records)) + '\n')
+    output.write('GREYHAVEN_ATLAS 2 ' + str(len(records)) + '\n')
     for row in records:
         output.write(' '.join(map(str, row)) + '\n')
 print('ATLAS_COMPLETE', len(records), flush=True)

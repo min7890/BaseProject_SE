@@ -49,7 +49,7 @@ class Renderer
                       float y,
                       float scale = 1,
                       float phase = 0,
-                      int direction = 0,
+                      float direction = 0,
                       float opacity = 1,
                       float rotation = 0);
 

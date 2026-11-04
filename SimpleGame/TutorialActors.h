@@ -64,6 +64,7 @@ struct Monster : Actor
 
     int health;
     bool alive;
+    float modelDirection = 0;
 };
 
 struct Animal : Actor

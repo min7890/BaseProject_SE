@@ -16,7 +16,7 @@ void Render();
 void Resize(int width, int height);
 void KeyDown(unsigned char key);
 void KeyUp(unsigned char key);
-void RequestAttack();
+void RequestAttack(int mouseX, int mouseY);
 MonitorScene CaptureMonitor();
 SceneGraph& Graph();
 } // namespace TutorialScene

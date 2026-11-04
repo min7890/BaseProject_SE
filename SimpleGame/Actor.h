@@ -5,6 +5,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include <cmath>
 
 class Renderer;
 class SceneGraph;
@@ -18,6 +19,20 @@ struct Vec2
     {
     }
 };
+
+// Game ground axes correspond to Blender (Y, X). Atlas view zero faces world -X.
+// Return fractional quarter turns; interpolate along the shortest angular path.
+inline float ModelDirection(Vec2 heading, float previous, float dt)
+{
+    if (heading.x * heading.x + heading.y * heading.y < 0.000001f)
+        return previous;
+    const Vec2 forward(-1, 0);
+    const float dot = forward.x * heading.x + forward.y * heading.y;
+    const float cross = forward.x * heading.y - forward.y * heading.x;
+    const float target = std::atan2(cross, dot) / 1.57079632679f;
+    const float delta = std::remainder(target - previous, 4.0f);
+    return std::remainder(previous + delta * (1 - std::exp(-12 * dt)), 4.0f);
+}
 
 enum class ActorLayer
 {

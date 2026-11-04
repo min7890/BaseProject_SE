@@ -19,10 +19,11 @@ void ModelCache::Draw(Renderer& renderer,
                       float phase,
                       float scale,
                       float opacity,
-                      bool hideWeapon) const
+                      bool hideWeapon,
+                      float direction) const
 {
     ProfileScope detail("model_cache.draw_submit", Profiler::Get().Detailed());
     const char* resources[] = {
         "Human_7H", "Wolf", "Tiger", "Tree_Oak", "Rock_Limestone", "Black_Crystal_Cluster"};
-    renderer.DrawResource(resources[kind], x, y, scale, phase, 0, opacity);
+    renderer.DrawResource(resources[kind], x, y, scale, phase, direction, opacity);
 }

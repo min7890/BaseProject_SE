@@ -4,6 +4,7 @@
 #include "Renderer.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 
 // Shared weapon geometry and timing for the village world and hunting level.
 namespace SwordCombat
@@ -12,6 +13,40 @@ constexpr float Duration = 0.5f;
 constexpr float Reach = 2.8f;
 constexpr float HalfArc = 1.35f;
 constexpr float HitPadding = 0.22f;
+
+inline void LogMouseAttack(const char* scene, int mouseX, int mouseY, Vec2 aim, bool accepted)
+{
+    std::printf("{\"event\":\"combat.mouse_attack\",\"revision\":\"cursor-attack-r6\","
+                "\"scene\":\"%s\",\"cursor\":[%d,%d],\"aim_world\":[%.4f,%.4f],"
+                "\"accepted\":%s}\n",
+                scene,
+                mouseX,
+                mouseY,
+                aim.x,
+                aim.y,
+                accepted ? "true" : "false");
+}
+
+// GLUT cursor coordinates are top-left based; scene projection is centered and Y-up.
+// Invert the actual isometric scale so aiming and world-space hit tests agree.
+inline Vec2 FacingFromCursor(int mouseX,
+                             int mouseY,
+                             int width,
+                             int height,
+                             Vec2 playerScreen,
+                             float scaleX,
+                             float scaleY,
+                             Vec2 fallback)
+{
+    const float screenX = mouseX - width * 0.5f - playerScreen.x;
+    const float screenY = height * 0.5f - mouseY - (playerScreen.y + 26.0f);
+    if (screenX * screenX + screenY * screenY < 1.0f)
+        return fallback;
+    const float x = (screenX / scaleX - screenY / scaleY) * 0.5f;
+    const float y = (-screenX / scaleX - screenY / scaleY) * 0.5f;
+    const float length = std::sqrt(x * x + y * y);
+    return Vec2(x / length, y / length);
+}
 
 inline float Angle(float remaining)
 {

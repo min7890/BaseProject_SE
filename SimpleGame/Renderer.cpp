@@ -589,11 +589,11 @@ void Renderer::LoadResourceAtlas()
         std::string signature;
         int version = 0, count = 0;
         if (!(metadata >> signature >> version >> count) || signature != "GREYHAVEN_ATLAS" ||
-            version != 1 || count < 1 || count > 256 || !pixels)
+            version != 2 || count < 1 || count > 576 || !pixels)
             continue;
         unsigned header[3] = {};
         pixels.read(reinterpret_cast<char*>(header), sizeof(header));
-        if (!pixels || header[0] != 1 || header[1] != 3072 || header[2] != 3072)
+        if (!pixels || header[0] != 2 || header[1] != 4608 || header[2] != 4608)
             continue;
         std::vector<unsigned char> bytes(size_t(header[1]) * header[2] * 4);
         pixels.read(reinterpret_cast<char*>(bytes.data()), bytes.size());
@@ -608,7 +608,7 @@ void Renderer::LoadResourceAtlas()
             if (!(metadata >> name >> direction >> frame >> sprite.u >> sprite.v >>
                   sprite.anchorX >> sprite.anchorY >> sprite.meters))
                 break;
-            if (direction < 0 || direction > 3 || frame < 0 || frame > 3 ||
+            if (direction < 0 || direction > 31 || frame < 0 || frame > 3 ||
                 !std::isfinite(sprite.meters) || sprite.meters <= 0)
                 break;
             sprites[name].push_back(sprite);
@@ -649,7 +649,7 @@ bool Renderer::DrawResource(const std::string& name,
                             float y,
                             float scale,
                             float phase,
-                            int direction,
+                            float direction,
                             float opacity,
                             float rotation)
 {
@@ -661,11 +661,13 @@ bool Renderer::DrawResource(const std::string& name,
     if (found == m_ResourceSprites.end())
         return false;
     const auto& frames = found->second;
-    const size_t index =
-        frames.size() == 16
-            ? size_t(((direction % 4 + 4) % 4) * 4 + int(std::fabs(phase) * 0.63662f) % 4)
-            : 0;
+    const bool animated = frames.size() == 128;
+    const float view = (direction - std::floor(direction / 4) * 4) * 8;
+    const int first = int(std::floor(view)) % 32;
+    const int frame = int(std::fabs(phase) * 0.63662f) % 4;
+    const size_t index = animated ? first * 4 + frame : 0;
     const auto& sprite = frames[index];
+    const auto& next = frames[animated ? ((first + 1) % 32) * 4 + frame : 0];
     const float size = sprite.meters * 36 * scale;
     float points[8];
     const float corners[] = {0, 0, 0, 1, 1, 1, 1, 0};
@@ -676,7 +678,12 @@ bool Renderer::DrawResource(const std::string& name,
         points[i * 2] = x + dx * std::cos(rotation) - dy * std::sin(rotation);
         points[i * 2 + 1] = y + dx * std::sin(rotation) + dy * std::cos(rotation);
     }
-    QueueQuad(points, 1, 1, 1, opacity, 6);
+    QueueQuad(points,
+              next.u / 192 + (next.v / 192) * 24,
+              animated ? view - std::floor(view) : 0,
+              1,
+              opacity,
+              7);
     if (!m_Queue.empty())
     {
         auto& item = m_Queue.back();

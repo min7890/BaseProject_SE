@@ -12,7 +12,7 @@ void Render();
 void Resize(int width, int height);
 void OnKeyDown(unsigned char key);
 void OnKeyUp(unsigned char key);
-void RequestAttack();
+void RequestAttack(int mouseX, int mouseY);
 MonitorScene CaptureMonitor();
 SceneGraph& Graph();
 } // namespace LevelOne

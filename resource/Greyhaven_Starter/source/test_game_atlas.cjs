@@ -10,39 +10,39 @@ const header = lines.shift().split(' ');
 const records = lines.map(line => line.split(' '));
 
 test('atlas has a complete, bounded RGBA payload and unique frame records', () => {
-    assert.deepEqual(header.slice(0, 2), ['GREYHAVEN_ATLAS', '1']);
+    assert.deepEqual(header.slice(0, 2), ['GREYHAVEN_ATLAS', '2']);
     assert.equal(+header[2], records.length);
-    assert.equal(bytes.readUInt32LE(0), 1);
-    assert.equal(bytes.readUInt32LE(4), 3072);
-    assert.equal(bytes.readUInt32LE(8), 3072);
-    assert.equal(bytes.length, 12 + 3072 * 3072 * 4);
+    assert.equal(bytes.readUInt32LE(0), 2);
+    assert.equal(bytes.readUInt32LE(4), 4608);
+    assert.equal(bytes.readUInt32LE(8), 4608);
+    assert.equal(bytes.length, 12 + 4608 * 4608 * 4);
     const keys = new Set();
     for (const [name, direction, frame, left, bottom, ax, ay, meters] of records) {
         const key = `${name}:${direction}:${frame}`;
         assert(!keys.has(key), key);
         keys.add(key);
-        assert(+left >= 0 && +left + 192 <= 3072);
-        assert(+bottom >= 0 && +bottom + 192 <= 3072);
+        assert(+left >= 0 && +left + 192 <= 4608);
+        assert(+bottom >= 0 && +bottom + 192 <= 4608);
         assert(Number.isFinite(+ax) && Number.isFinite(+ay) && +meters > 0);
         let visible = 0;
         for (let y = +bottom; y < +bottom + 192; ++y)
             for (let x = +left; x < +left + 192; ++x)
-                visible += bytes[12 + (y * 3072 + x) * 4 + 3] > 0;
+                visible += bytes[12 + (y * 4608 + x) * 4 + 3] > 0;
         assert(visible > 10, `empty sprite: ${key}`);
         assert(visible < 192 * 192, `missing transparency: ${key}`);
     }
 });
 
-test('all four creatures have four directions and distinct walking frames', () => {
+test('all four creatures have 32 directions and distinct walking frames', () => {
     for (const name of ['Human_7H', 'Wolf', 'Tiger', 'Deer']) {
         const group = records.filter(row => row[0] === name);
-        assert.equal(group.length, 16);
-        for (let direction = 0; direction < 4; ++direction) {
+        assert.equal(group.length, 128);
+        for (let direction = 0; direction < 32; ++direction) {
             const hashes = new Set();
             for (const row of group.filter(row => +row[1] === direction)) {
                 const hash = require('node:crypto').createHash('sha256');
                 for (let y = +row[4]; y < +row[4] + 192; ++y) {
-                    const start = 12 + (y * 3072 + +row[3]) * 4;
+                    const start = 12 + (y * 4608 + +row[3]) * 4;
                     hash.update(bytes.subarray(start, start + 192 * 4));
                 }
                 hashes.add(hash.digest('hex'));

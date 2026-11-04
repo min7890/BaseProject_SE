@@ -244,16 +244,16 @@ void Timer(int)
     glutTimerFunc(16, Timer, 0);
 }
 
-void MouseButton(int button, int state, int, int)
+void MouseButton(int button, int state, int mouseX, int mouseY)
 {
     PROFILE_SCOPE("input.mouse_button");
     if (button != GLUT_LEFT_BUTTON || state != GLUT_DOWN || g_Shutdown || !g_Ready)
         return;
     // Mouse input does not alter the independent F key state.
     if (g_FirstLevel)
-        LevelOne::RequestAttack();
+        LevelOne::RequestAttack(mouseX, mouseY);
     else
-        TutorialScene::RequestAttack();
+        TutorialScene::RequestAttack(mouseX, mouseY);
 }
 } // namespace
 

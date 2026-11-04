@@ -13,6 +13,7 @@ class EnemyActor : public Actor
     }
 
     Vec2 waypoint;
+    float modelDirection = 0;
     int kind;
     int health;
     float cooldown = 1;

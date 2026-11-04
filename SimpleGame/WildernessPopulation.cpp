@@ -160,6 +160,10 @@ void WildernessPopulation::Update(RoamingMonster& monster, float dt)
         monster.thinkTime = 1.5f;
     }
     const float distance = Distance(position, monster.target);
+    monster.modelDirection =
+        ModelDirection(Vec2(monster.target.x - position.x, monster.target.y - position.y),
+                       monster.modelDirection,
+                       dt);
     if (distance > 0.01f)
     {
         const float step = (std::min)(distance, dt * (monster.chasing ? 1.7f : 0.85f));

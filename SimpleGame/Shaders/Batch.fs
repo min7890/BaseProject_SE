@@ -39,6 +39,17 @@ void main()
         color.a *= texture(u_Atlas, v_UV).r;
     else if (v_Shape == 6)
         color *= texture(u_Resources, v_UV);
+    if (v_Shape == 7)
+    {
+        vec2 atlasSize = vec2(textureSize(u_Resources, 0));
+        float cell = v_Color.r;
+        vec2 nextOrigin = vec2(mod(cell, 24.0), floor(cell / 24.0)) * 192.0;
+        vec2 nextUV = (nextOrigin + vec2(0.5) + v_Local * 191.0) / atlasSize;
+        vec4 a = texture(u_Resources, v_UV);
+        vec4 b = texture(u_Resources, nextUV);
+        vec4 blended = mix(vec4(a.rgb * a.a, a.a), vec4(b.rgb * b.a, b.a), v_Color.g);
+        color = vec4(blended.rgb / max(blended.a, 0.00001), blended.a * v_Color.a);
+    }
     if (color.a <= 0.001) discard;
     FragColor = color;
 }

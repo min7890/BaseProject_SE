@@ -209,17 +209,20 @@ void AwardKill(Enemy& enemy)
     enemy.windup = 0;
 }
 
-void Attack()
+bool Attack(const Point* aim = nullptr)
 {
     if (!g_PlayerActor.IsActive() || g_PlayerActor.IsKnockedBack() || g_Attack > 0 || g_Inventory ||
         g_Mana < kManaCost)
-        return;
+        return false;
     g_Mana -= kManaCost;
     g_ManaDelay = PlayerState::ManaRecoveryDelay;
     g_Attack = kSwingDuration;
-    g_AttackFacing = g_Facing;
+    g_AttackFacing = aim ? *aim : g_Facing;
+    if (aim)
+        g_Facing = *aim;
     for (size_t i = 0; i < g_Enemies.size(); ++i)
         g_Enemies[i].hitBySwing = false;
+    return true;
 }
 
 void UpdateSwing(float previous)
@@ -347,6 +350,10 @@ void UpdateEnemy(Enemy& enemy, float dt)
     }
     if (enemy.windup > 0)
     {
+        enemy.modelDirection = ModelDirection(Point(enemy.strike.x - enemy.GetWorldPosition().x,
+                                                    enemy.strike.y - enemy.GetWorldPosition().y),
+                                              enemy.modelDirection,
+                                              dt);
         enemy.windup -= dt;
         if (enemy.windup <= 0)
         {
@@ -371,6 +378,11 @@ void UpdateEnemy(Enemy& enemy, float dt)
         g_PlayerActor.IsActive() && Distance(g_PlayerActor.GetWorldPosition(), kCamp) > 3;
     // Hysteresis avoids rapidly switching between pursuit and patrol at the detection boundary.
     enemy.chasing = playerOutsideCamp && playerDistance < (enemy.chasing ? 16.0f : 12.0f);
+    const Point facingTarget = enemy.chasing ? g_PlayerActor.GetWorldPosition() : enemy.patrol;
+    enemy.modelDirection = ModelDirection(Point(facingTarget.x - enemy.GetWorldPosition().x,
+                                                facingTarget.y - enemy.GetWorldPosition().y),
+                                          enemy.modelDirection,
+                                          dt);
     if (enemy.chasing && playerDistance < 1.1f && enemy.cooldown <= 0 &&
         ClearLine(enemy.GetWorldPosition(), g_PlayerActor.GetWorldPosition()))
     {
@@ -607,7 +619,11 @@ void ConfigureEnemy(Enemy& enemy)
                           enemy.kind ? ModelCache::Wolf : ModelCache::Slime,
                           p.x,
                           p.y,
-                          enemy.IsKnockedBack() ? 0.0f : g_Time * 7);
+                          enemy.IsKnockedBack() ? 0.0f : g_Time * 7,
+                          1,
+                          1,
+                          false,
+                          enemy.modelDirection);
     };
     Actor& bar = g_Scene.Create<Actor>(enemy);
     bar.name = "EnemyHealthBar";
@@ -914,9 +930,18 @@ void OnKeyDown(unsigned char key)
         NewMap();
 }
 
-void RequestAttack()
+void RequestAttack(int mouseX, int mouseY)
 {
-    Attack();
+    const Point aim = SwordCombat::FacingFromCursor(mouseX,
+                                                    mouseY,
+                                                    g_Width,
+                                                    g_Height,
+                                                    Project(g_PlayerActor.GetWorldPosition()),
+                                                    28,
+                                                    15,
+                                                    g_Facing);
+    const bool accepted = Attack(&aim);
+    SwordCombat::LogMouseAttack("hunting", mouseX, mouseY, aim, accepted);
 }
 
 void OnKeyUp(unsigned char key)
