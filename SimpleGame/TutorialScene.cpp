@@ -16,7 +16,6 @@
 #include <cstring>
 
 #include "Dependencies\glew.h"
-#include "Dependencies\freeglut.h"
 #include "Renderer.h"
 #include "Profiler.h"
 #include "WorldMonitor.h"
@@ -280,10 +279,11 @@ void InitializeWorld()
     for (const VillageState& village : g_Society.villages)
     {
         for (int side : {-1, 1})
-            for (int row : {-1, 1})
+            for (int row : {-2, -1, 1, 2})
                 g_Houses.Emplace(
-                    Vec2(village.center.x + side * 6.0f, village.center.y + row * 5.0f));
-        g_Lanterns.Emplace(Vec2(village.center.x - 3, village.center.y));
+                    Vec2(village.center.x + side * 10.0f, village.center.y + row * 5.0f));
+        for (int row : {-2, -1, 0, 1, 2})
+            g_Lanterns.Emplace(Vec2(village.center.x - 3, village.center.y + row * 5.0f));
         g_Lanterns.Emplace(Vec2(village.center.x + 3, village.center.y));
     }
     g_Lanterns.Emplace(Vec2(-1, -1));
@@ -307,7 +307,7 @@ void InitializeWorld()
             Vec2 p(x + float(h % 13) * 0.09f, y + float((h >> 8) % 11) * 0.09f);
             bool square = false;
             for (const VillageState& village : g_Society.villages)
-                if (Distance(p, village.center) < 10.5f)
+                if (Distance(p, village.center) < 19.0f)
                     square = true;
             if (square || RoadDistance(p) < 2.0f || Distance(p, Vec2(10.4f, 8.8f)) < 5.5f)
                 continue;
@@ -966,6 +966,17 @@ void DrawGroundTile(const Vec2& world)
                                  0.58f);
 }
 
+void DrawGrassDetail(const Vec2& world)
+{
+    const Vec2 p = Project(world);
+    if (!IsVisible(p) || RoadDistance(world) < 1.85f)
+        return;
+    const unsigned seed = unsigned(int(world.x) * 73856093u) ^ unsigned(int(world.y) * 19349663u);
+    for (int i = 0; i < 3; ++i)
+        g_Renderer->DrawSolidRect(p.x + float((seed >> (i * 5)) % 35) - 17,
+                                 p.y + float((seed >> (i * 3)) % 13) - 6,
+                                 0, 2, float(4 + seed % 5), 0.26f, 0.37f, 0.13f, 0.85f);
+}
 void DrawLakeEffects(const Vec2& position)
 {
     const Vec2 lakeCenter = Project(position);
@@ -1029,16 +1040,15 @@ void DrawCharacter(const Vec2& position,
                    float b,
                    bool player,
                    float npcMotion = 0.0f,
-                   float npcPhase = 0.0f)
+                   float npcPhase = 0.0f,
+                   float npcDirection = 0.0f)
 {
     const Vec2 p = Project(position);
     if (!IsVisible(p))
         return;
     const float motion = player ? (g_PlayerMoving ? 1.0f : 0.0f) : npcMotion;
     const float phase = motion > 0.05f ? (player ? g_GameTime * 10 : npcPhase) : 0;
-    const int direction =
-        player ? int(std::floor((std::atan2(g_Facing.y, g_Facing.x) + 3.141593f) / 1.570796f)) % 4
-               : 0;
+    const float direction = player ? (std::atan2(g_Facing.y, g_Facing.x) + 3.141593f) / 1.570796f : npcDirection;
     g_Renderer->DrawCircle(p.x + 3, p.y, 0, 28, 9, 0.01f, 0.02f, 0.025f, 0.3f);
     g_Renderer->DrawResource("Human_7H", p.x, p.y, 1, phase, direction);
 }
@@ -1075,8 +1085,9 @@ void DrawLantern(const Vec2& position)
     const Vec2 p = Project(position);
     if (!IsVisible(p))
         return;
-    g_Renderer->DrawResource("Lantern_Warm", p.x, p.y + 35, 1.2f);
-    g_Renderer->DrawEffect(p.x, p.y + 47, 13, 21, 1, g_GameTime);
+    g_Renderer->DrawSolidRect(p.x - 4, p.y, 0, 8, 65, 0.23f, 0.15f, 0.08f, 1);
+    g_Renderer->DrawResource("Lantern_Warm", p.x, p.y + 55, 1.2f);
+    g_Renderer->DrawEffect(p.x, p.y + 67, 13, 21, 1, g_GameTime);
 }
 
 void DrawMarker(const Vec2& position, float r, float g, float b)
@@ -1259,7 +1270,10 @@ void ConfigureActors()
         const int maxY = (std::min)(WorldLayout::MaxY, int(std::ceil(player.y)) + radius);
         for (int y = minY; y <= maxY; ++y)
             for (int x = minX; x <= maxX; ++x)
+            {
                 DrawGroundTile(Vec2(float(x), float(y)));
+                DrawGrassDetail(Vec2(float(x), float(y)));
+            }
     };
     g_Wilderness.Configure(
         IsWalkable,
@@ -1306,6 +1320,82 @@ void ConfigureActors()
             DrawGameText(screen.x - 40, screen.y + 50, label, 0.96f, 0.82f, 0.50f);
         };
     }
+    for (const VillageState& village : g_Society.villages)
+    {
+        auto fence = [](const Vec2& a, const Vec2& b)
+        {
+            Actor& rail = g_Scene.Create<Actor>(g_Scene.Root(), a);
+            rail.name = "VillageFence";
+            rail.onRender = [b](const Actor& actor, Renderer& renderer)
+            {
+                const Vec2 p = Project(actor.GetWorldPosition());
+                const Vec2 q = Project(b);
+                if (!IsVisible(p, 180))
+                    return;
+                renderer.DrawSolidRect(p.x - 3, p.y, 0, 6, 27, 0.34f, 0.23f, 0.12f, 1);
+                const float points[] = {p.x, p.y + 15, q.x, q.y + 15,
+                                        q.x, q.y + 20, p.x, p.y + 20};
+                renderer.DrawQuad(points, 0.40f, 0.29f, 0.16f, 1);
+            };
+        };
+        for (int t = -17; t < 17; ++t)
+        {
+            // Leave wide gates where the main roads cross the perimeter.
+            if (std::abs(t) < 3)
+                continue;
+            for (int side : {-1, 1})
+            {
+                fence(Vec2(village.center.x + t, village.center.y + side * 17),
+                      Vec2(village.center.x + t + 1, village.center.y + side * 17));
+                fence(Vec2(village.center.x + side * 17, village.center.y + t),
+                      Vec2(village.center.x + side * 17, village.center.y + t + 1));
+            }
+        }
+        for (int t = 0; t < 6; ++t)
+        {
+            fence(Vec2(village.center.x + 3 + t, village.center.y + 13),
+                  Vec2(village.center.x + 4 + t, village.center.y + 13));
+            fence(Vec2(village.center.x + 3 + t, village.center.y + 16),
+                  Vec2(village.center.x + 4 + t, village.center.y + 16));
+        }
+        for (int t = 13; t < 16; ++t)
+            for (int x : {3, 9})
+                fence(Vec2(village.center.x + x, village.center.y + t),
+                      Vec2(village.center.x + x, village.center.y + t + 1));
+        for (int i = 0; i < 3; ++i)
+        {
+            Actor& livestock = g_Scene.Create<Actor>(
+                g_Scene.Root(), Vec2(village.center.x + 4 + i * 1.5f, village.center.y + 14.5f));
+            livestock.name = "NeutralLivestock";
+            livestock.onRender = [i](const Actor& actor, Renderer& renderer)
+            {
+                const Vec2 p = Project(actor.GetWorldPosition());
+                if (IsVisible(p))
+                    renderer.DrawResource("Deer", p.x, p.y, 0.55f, g_GameTime + float(i), float(i));
+            };
+        }
+        for (int x = -8; x < -2; ++x)
+            for (int y = 13; y < 16; ++y)
+            {
+                Actor& crop = g_Scene.Create<Actor>(
+                    g_Scene.Root(), Vec2(village.center.x + x, village.center.y + y));
+                crop.name = "FarmCrop";
+                crop.onRender = [](const Actor& actor, Renderer& renderer)
+                {
+                    const Vec2 p = Project(actor.GetWorldPosition());
+                    if (!IsVisible(p))
+                        return;
+                    renderer.DrawDiamond(p.x, p.y, 0, 54, 28, 0.24f, 0.14f, 0.07f, 1);
+                    for (int stem = -1; stem <= 1; ++stem)
+                    {
+                        renderer.DrawSolidRect(p.x + stem * 12, p.y, 0, 3, 17,
+                                               0.35f, 0.48f, 0.13f, 1);
+                        renderer.DrawCircle(p.x + stem * 12, p.y + 17, 0, 7, 10,
+                                            0.70f, 0.59f, 0.22f, 1);
+                    }
+                };
+            }
+    }
     for (size_t i = 0; i < g_Houses.size(); ++i)
     {
         g_Houses[i].name = "House";
@@ -1338,8 +1428,12 @@ void ConfigureActors()
             Vec2 position = actor.GetWorldPosition();
             DrawLantern(position);
             Vec2 screen = Project(position);
-            if (i < 16)
-                renderer.SetLight(static_cast<int>(i), screen.x, screen.y + 28, 190);
+            int slot = 0;
+            for (size_t previous = 0; previous < i; ++previous)
+                if (IsVisible(Project(g_Lanterns[previous].GetWorldPosition())))
+                    ++slot;
+            if (IsVisible(screen) && slot < 16)
+                renderer.SetLight(slot, screen.x, screen.y + 67, 190);
         };
     }
     for (size_t i = 0; i < g_Npcs.size(); ++i)
@@ -1352,7 +1446,13 @@ void ConfigureActors()
         };
         g_Npcs[i].onUpdate = [i](Actor& actor, float dt)
         {
-            UpdateNpc(static_cast<Npc&>(actor), dt);
+            Npc& npc = static_cast<Npc&>(actor);
+            const Vec2 before = actor.GetWorldPosition();
+            UpdateNpc(npc, dt);
+            const Vec2 after = actor.GetWorldPosition();
+            if (Distance(before, after) > 0.0001f)
+                npc.modelDirection = ModelDirection(Vec2(after.x - before.x, after.y - before.y),
+                                                    npc.modelDirection, dt);
         };
         g_Npcs[i].onRender = [i](const Actor& actor, Renderer&)
         {
@@ -1364,7 +1464,12 @@ void ConfigureActors()
                           npc.b,
                           false,
                           motion.moving ? 1.0f : 0.0f,
-                          motion.phase);
+                          motion.phase,
+                          npc.modelDirection);
+            const Vec2 label = Project(actor.GetWorldPosition());
+
+            g_Renderer->DrawText(label.x - 35, label.y + 96,
+                                npc.displayName + L" · " + g_Society.JobName(npc));
         };
     }
     for (size_t i = 0; i < g_Animals.size(); ++i)

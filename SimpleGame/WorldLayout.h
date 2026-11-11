@@ -12,7 +12,7 @@ constexpr int RoamingMonsterCount = 100;
 constexpr int MinX = -46, MaxX = 86, MinY = -18, MaxY = 110;
 constexpr int Width = MaxX - MinX + 1, Height = MaxY - MinY + 1;
 constexpr float PlayerSpeed = 3.0f;
-constexpr float VillageRadius = 9.0f;
+constexpr float VillageRadius = 17.0f;
 
 inline Vec2 Center(int village)
 {

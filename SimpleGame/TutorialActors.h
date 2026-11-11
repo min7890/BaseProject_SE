@@ -24,6 +24,7 @@ struct Npc : Actor
     {
     }
 
+    float modelDirection = 0;
     float r, g, b;
     std::wstring displayName;
     std::wstring line;

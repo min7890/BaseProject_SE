@@ -3,7 +3,6 @@
 #include "Profiler.h"
 #include <algorithm>
 #include <cstddef>
-#include "Dependencies/freeglut.h"
 #include <iomanip>
 
 #include <climits>

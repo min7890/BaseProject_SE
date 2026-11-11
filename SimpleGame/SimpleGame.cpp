@@ -3,7 +3,10 @@
 #include <iostream>
 #include <stdexcept>
 #include "Dependencies/glew.h"
-#include "Dependencies/freeglut.h"
+#define GLFW_INCLUDE_NONE
+#include "Dependencies/glfw/include/GLFW/glfw3.h"
+#define GLFW_EXPOSE_NATIVE_WIN32
+#include "Dependencies/glfw/include/GLFW/glfw3native.h"
 #include "Renderer.h"
 #include "Profiler.h"
 #include "WorldMonitor.h"
@@ -13,6 +16,7 @@
 
 namespace
 {
+GLFWwindow* g_Window = nullptr;
 Renderer* g_Renderer = nullptr;
 int g_WindowWidth = 1000;
 int g_WindowHeight = 700;
@@ -44,7 +48,7 @@ void SpecialKey(int key, int, int)
 {
     if (!g_Ready)
         return;
-    if (key == GLUT_KEY_F5)
+    if (key == GLFW_KEY_F5)
     {
         for (int i = 0; i < 256; ++i)
         {
@@ -54,32 +58,32 @@ void SpecialKey(int key, int, int)
         g_Monitor.OpenBrowser();
         return;
     }
-    if (key == GLUT_KEY_F3)
+    if (key == GLFW_KEY_F3)
     {
         Profiler::Get().ToggleDetail();
         return;
     }
-    if (key == GLUT_KEY_F4)
+    if (key == GLFW_KEY_F4)
     {
         Profiler::Get().ToggleConsole();
         return;
     }
-    if (key != GLUT_KEY_F1 && key != GLUT_KEY_F2 && key != GLUT_KEY_F6 && key != GLUT_KEY_F7 &&
-        key != GLUT_KEY_F8 && key != GLUT_KEY_F9)
+    if (key != GLFW_KEY_F1 && key != GLFW_KEY_F2 && key != GLFW_KEY_F6 && key != GLFW_KEY_F7 &&
+        key != GLFW_KEY_F8 && key != GLFW_KEY_F9)
         return;
     for (int i = 0; i < 256; ++i)
     {
         TutorialScene::KeyUp(static_cast<unsigned char>(i));
         LevelOne::OnKeyUp(static_cast<unsigned char>(i));
     }
-    if (key == GLUT_KEY_F2)
+    if (key == GLFW_KEY_F2)
         g_FirstLevel = true;
     else
     {
-        const int village = key == GLUT_KEY_F6   ? 1
-                            : key == GLUT_KEY_F7 ? 2
-                            : key == GLUT_KEY_F8 ? 3
-                            : key == GLUT_KEY_F9 ? 4
+        const int village = key == GLFW_KEY_F6   ? 1
+                            : key == GLFW_KEY_F7 ? 2
+                            : key == GLFW_KEY_F8 ? 3
+                            : key == GLFW_KEY_F9 ? 4
                                                  : 0;
         if (TutorialScene::EnterVillage(village))
             g_FirstLevel = false;
@@ -124,7 +128,7 @@ void AdvanceLoading()
             g_Ready = true;
             g_LoadingProgress = 1.0f;
             Profiler::Get().Gauge("startup.total_ms",
-                                  glutGet(GLUT_ELAPSED_TIME) - g_LoadingStartedMs);
+                                  int(glfwGetTime() * 1000) - g_LoadingStartedMs);
             break;
         }
         Profiler::Get().Gauge("startup.stage", g_LoadingStage);
@@ -170,7 +174,7 @@ void RenderScene()
     }
     {
         PROFILE_SCOPE("present.swap");
-        glutSwapBuffers();
+        glfwSwapBuffers(g_Window);
     }
     g_Renderer->EndFrame();
 }
@@ -189,7 +193,7 @@ void KeyDown(unsigned char key, int, int)
 {
     PROFILE_SCOPE("input.key_down");
     if (key == 27)
-        glutLeaveMainLoop();
+        glfwSetWindowShouldClose(g_Window, GLFW_TRUE);
     else if (!g_Ready)
         return;
     else if (g_FirstLevel)
@@ -213,12 +217,10 @@ void Timer(int)
     if (!g_Ready)
     {
         AdvanceLoading();
-        g_LastUpdateMs = glutGet(GLUT_ELAPSED_TIME);
-        glutPostRedisplay();
-        glutTimerFunc(16, Timer, 0);
+        g_LastUpdateMs = int(glfwGetTime() * 1000);
         return;
     }
-    const int now = glutGet(GLUT_ELAPSED_TIME);
+    const int now = int(glfwGetTime() * 1000);
     Profiler::Get().Gauge("timer_interval_ms", now - g_LastUpdateMs);
     float deltaTime = (now - g_LastUpdateMs) / 1000.0f;
     if (deltaTime > 0.05f)
@@ -240,14 +242,12 @@ void Timer(int)
         g_Monitor.Publish(g_FirstLevel ? "level1" : "tutorial",
                           {TutorialScene::CaptureMonitor(), LevelOne::CaptureMonitor()});
     }
-    glutPostRedisplay();
-    glutTimerFunc(16, Timer, 0);
 }
 
 void MouseButton(int button, int state, int mouseX, int mouseY)
 {
     PROFILE_SCOPE("input.mouse_button");
-    if (button != GLUT_LEFT_BUTTON || state != GLUT_DOWN || g_Shutdown || !g_Ready)
+    if (button != GLFW_MOUSE_BUTTON_LEFT || state != GLFW_PRESS || g_Shutdown || !g_Ready)
         return;
     // Mouse input does not alter the independent F key state.
     if (g_FirstLevel)
@@ -259,24 +259,50 @@ void MouseButton(int button, int state, int mouseX, int mouseY)
 
 int main(int argc, char** argv)
 {
-    glutInit(&argc, argv);
-    glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGBA);
-    glutInitWindowPosition(80, 60);
-    glutInitWindowSize(g_WindowWidth, g_WindowHeight);
-    glutCreateWindow("Greyhaven Tutorial Prototype");
-    SetWindowTextW(GetActiveWindow(), BuildIdentity::WindowTitle);
+    glfwSetErrorCallback(
+        [](int code, const char* message)
+        {
+            std::cerr << "GLFW error " << code << ": " << message << std::endl;
+        });
+    if (!glfwInit())
+        return 1;
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_COMPAT_PROFILE);
+    glfwWindowHint(GLFW_DEPTH_BITS, 0);
+    glfwWindowHint(GLFW_STENCIL_BITS, 0);
+    glfwWindowHint(GLFW_ALPHA_BITS, 8);
+    g_Window = glfwCreateWindow(g_WindowWidth, g_WindowHeight, "Greyhaven GLFW", nullptr, nullptr);
+    if (!g_Window)
+    {
+        glfwTerminate();
+        return 1;
+    }
+    glfwSetWindowPos(g_Window, 80, 60);
+    glfwMakeContextCurrent(g_Window);
+    glfwSwapInterval(0);
+    SetWindowTextW(glfwGetWin32Window(g_Window), BuildIdentity::WindowTitle);
     std::cout << "Game revision: " << BuildIdentity::Revision << " | compiled: " << __DATE__ << " "
               << __TIME__ << std::endl;
     wchar_t executable[32768] = {};
     if (GetModuleFileNameW(nullptr, executable, 32768) > 0)
+    {
         std::wcout << L"Executable: " << executable << std::endl;
-    glutSetOption(GLUT_ACTION_ON_WINDOW_CLOSE, GLUT_ACTION_GLUTMAINLOOP_RETURNS);
+        wchar_t* separator = wcsrchr(executable, L'\\');
+        if (separator)
+        {
+            *separator = L'\0';
+            SetCurrentDirectoryW(executable);
+        }
+    }
 
     glewExperimental = GL_TRUE;
     const GLenum glewResult = glewInit();
     if (glewResult != GLEW_OK)
     {
         std::cerr << "GLEW initialization failed." << std::endl;
+        glfwDestroyWindow(g_Window);
+        glfwTerminate();
         return 1;
     }
 
@@ -289,21 +315,83 @@ int main(int argc, char** argv)
     {
         std::cerr << "Renderer could not be initialized." << std::endl;
         delete g_Renderer;
+        glfwDestroyWindow(g_Window);
+        glfwTerminate();
         return 1;
     }
-    g_LoadingStartedMs = g_LastUpdateMs = glutGet(GLUT_ELAPSED_TIME);
+    g_LoadingStartedMs = g_LastUpdateMs = int(glfwGetTime() * 1000);
 
-    glutDisplayFunc(RenderScene);
-    glutReshapeFunc(Resize);
-    glutKeyboardFunc(KeyDown);
-    glutKeyboardUpFunc(KeyUp);
-    glutSpecialFunc(SpecialKey);
-    glutMouseFunc(MouseButton);
-    glutCloseFunc(Shutdown);
-    glutIgnoreKeyRepeat(1);
-    glutTimerFunc(16, Timer, 0);
-    glutMainLoop();
+    glfwSetFramebufferSizeCallback(g_Window,
+                                   [](GLFWwindow*, int width, int height)
+                                   {
+                                       Resize(width, height);
+                                   });
+    glfwSetKeyCallback(g_Window,
+                       [](GLFWwindow*, int key, int, int action, int)
+                       {
+                           if (action == GLFW_REPEAT)
+                               return;
+                           if (key >= GLFW_KEY_F1 && key <= GLFW_KEY_F25)
+                           {
+                               if (action == GLFW_PRESS)
+                                   SpecialKey(key, 0, 0);
+                               return;
+                           }
+                           const int ascii =
+                               key >= GLFW_KEY_A && key <= GLFW_KEY_Z ? key + ('a' - 'A')
+                               : key == GLFW_KEY_ESCAPE               ? 27
+                               : key >= GLFW_KEY_SPACE && key <= GLFW_KEY_GRAVE_ACCENT ? key
+                                                                                       : -1;
+                           if (ascii < 0)
+                               return;
+                           if (action == GLFW_PRESS)
+                               KeyDown(static_cast<unsigned char>(ascii), 0, 0);
+                           else if (action == GLFW_RELEASE)
+                               KeyUp(static_cast<unsigned char>(ascii), 0, 0);
+                       });
+    glfwSetWindowFocusCallback(g_Window,
+                               [](GLFWwindow*, int focused)
+                               {
+                                   if (!focused)
+                                       for (int key = 0; key < 256; ++key)
+                                           KeyUp(static_cast<unsigned char>(key), 0, 0);
+                               });
+    glfwSetMouseButtonCallback(g_Window,
+                               [](GLFWwindow* window, int button, int action, int)
+                               {
+                                   double x, y;
+                                   int width, height, framebufferWidth, framebufferHeight;
+                                   glfwGetCursorPos(window, &x, &y);
+                                   glfwGetWindowSize(window, &width, &height);
+                                   glfwGetFramebufferSize(
+                                       window, &framebufferWidth, &framebufferHeight);
+                                   if (width > 0 && height > 0)
+                                       MouseButton(button,
+                                                   action,
+                                                   int(x * framebufferWidth / width),
+                                                   int(y * framebufferHeight / height));
+                               });
+    int framebufferWidth, framebufferHeight;
+    glfwGetFramebufferSize(g_Window, &framebufferWidth, &framebufferHeight);
+    Resize(framebufferWidth, framebufferHeight);
+    // Preserve the original 16ms simulation/render cadence without a busy wait.
+    double nextTick = glfwGetTime() + 0.016;
+    while (!glfwWindowShouldClose(g_Window))
+    {
+        const double wait = nextTick - glfwGetTime();
+        if (wait > 0)
+            glfwWaitEventsTimeout(wait);
+        else
+            glfwPollEvents();
+        if (glfwGetTime() < nextTick)
+            continue;
+        Timer(0);
+        nextTick = glfwGetTime() + 0.016;
+        RenderScene();
+    }
 
     Shutdown();
+    glfwDestroyWindow(g_Window);
+    glfwTerminate();
     return 0;
 }
