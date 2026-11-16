@@ -1,0 +1,486 @@
+C:\Users\hyunk\OneDrive\Desktop\겜소공\BaseProject_SE\resource\Greyhaven_Starter\source\build_assets.py:32: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mat=bpy.data.materials.new(n); mat.diffuse_color=(*col,1); mat.use_nodes=True
+C:\Users\hyunk\OneDrive\Desktop\겜소공\BaseProject_SE\resource\Greyhaven_Starter\source\build_assets.py:495: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mat=bpy.data.materials.new(name);mat.use_nodes=True;nt=mat.node_tree;bs=nt.nodes.get('Principled BSDF')
+INFO Draco is available, use library at C:\Program Files\Blender Foundation\Blender 5.2\5.2\scripts\addons_core\io_scene_gltf2\bf_intern_draco_bridge.dll
+INFO MeshOptimizer is available, use library at C:\Program Files\Blender Foundation\Blender 5.2\5.2\scripts\addons_core\io_scene_gltf2\bf_intern_meshopt_bridge.dll
+16:43:37 | INFO: Starting glTF 2.0 export
+16:43:37 | INFO: Extracting primitive: Belt
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Cube.006
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Body_neck
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Boot.L
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Boot.R
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Cube.004
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Cube.005
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Icosphere.002
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Icosphere.004
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Cube.001
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Cube.002
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Icosphere.003
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Icosphere.005
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Cube.003
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Icosphere.006
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Hair_01_cropped
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Icosphere.008
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Icosphere.010
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Head_01_angular
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Linen_collar
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Sleeve.L
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Sleeve.R
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Icosphere.009
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Icosphere.011
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Trousers.L
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Trousers.R
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Tunic_01_indigo
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Finished glTF 2.0 export in 0.2985544204711914 s
+
+
+FBX export starting... 'C:\\Users\\hyunk\\OneDrive\\Desktop\\겜소공\\BaseProject_SE\\resource\\Greyhaven_Starter\\exports\\Human_7H.fbx'
+(bpy.data.armatures['Armature'], 'POSE')
+(bpy.data.armatures['Armature'], 'POSE')
+(bpy.data.armatures['Armature'], 'POSE')
+(bpy.data.armatures['Armature'], 'POSE')
+(bpy.data.armatures['Armature'], 'POSE')
+(bpy.data.armatures['Armature'], 'POSE')
+(bpy.data.armatures['Armature'], 'POSE')
+(bpy.data.armatures['Armature'], 'POSE')
+(bpy.data.armatures['Armature'], 'POSE')
+(bpy.data.armatures['Armature'], 'POSE')
+(bpy.data.armatures['Armature'], 'POSE')
+(bpy.data.armatures['Armature'], 'POSE')
+(bpy.data.armatures['Armature'], 'POSE')
+(bpy.data.armatures['Armature'], 'POSE')
+(bpy.data.armatures['Armature'], 'POSE')
+(bpy.data.armatures['Armature'], 'POSE')
+(bpy.data.armatures['Armature'], 'POSE')
+(bpy.data.armatures['Armature'], 'POSE')
+(bpy.data.armatures['Armature'], 'POSE')
+(bpy.data.armatures['Armature'], 'POSE')
+(bpy.data.armatures['Armature'], 'POSE')
+(bpy.data.armatures['Armature'], 'POSE')
+(bpy.data.armatures['Armature'], 'POSE')
+(bpy.data.armatures['Armature'], 'POSE')
+(bpy.data.armatures['Armature'], 'POSE')
+(bpy.data.armatures['Armature'], 'POSE')
+(bpy.data.armatures['Armature'], 'POSE')
+export finished in 0.2924 sec.
+16:43:37 | INFO: Starting glTF 2.0 export
+16:43:37 | INFO: Extracting primitive: Wolf_Body
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Wolf_Ear.L
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Wolf_Ear.R
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Icosphere.015
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Icosphere.018
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Icosphere.016
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Icosphere.019
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Wolf_front_leg.L
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Wolf_front_leg.R
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Icosphere.012
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Icosphere.017
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Icosphere.020
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Wolf_hind_leg.L
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Wolf_hind_leg.R
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Icosphere.013
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Wolf_Neck
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Icosphere.014
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Wolf_Tail
+16:43:37 | INFO: Primitives created: 1
+16:43:37 | INFO: Extracting primitive: Icosphere.021
+16:43:37 | INFO: Primitives created: 1
+16:43:38 | INFO: Finished glTF 2.0 export in 0.27050042152404785 s
+
+
+FBX export starting... 'C:\\Users\\hyunk\\OneDrive\\Desktop\\겜소공\\BaseProject_SE\\resource\\Greyhaven_Starter\\exports\\Wolf.fbx'
+(bpy.data.armatures['Armature.001'], 'POSE')
+(bpy.data.armatures['Armature.001'], 'POSE')
+(bpy.data.armatures['Armature.001'], 'POSE')
+(bpy.data.armatures['Armature.001'], 'POSE')
+(bpy.data.armatures['Armature.001'], 'POSE')
+(bpy.data.armatures['Armature.001'], 'POSE')
+(bpy.data.armatures['Armature.001'], 'POSE')
+(bpy.data.armatures['Armature.001'], 'POSE')
+(bpy.data.armatures['Armature.001'], 'POSE')
+(bpy.data.armatures['Armature.001'], 'POSE')
+(bpy.data.armatures['Armature.001'], 'POSE')
+(bpy.data.armatures['Armature.001'], 'POSE')
+(bpy.data.armatures['Armature.001'], 'POSE')
+(bpy.data.armatures['Armature.001'], 'POSE')
+(bpy.data.armatures['Armature.001'], 'POSE')
+(bpy.data.armatures['Armature.001'], 'POSE')
+(bpy.data.armatures['Armature.001'], 'POSE')
+(bpy.data.armatures['Armature.001'], 'POSE')
+(bpy.data.armatures['Armature.001'], 'POSE')
+export finished in 0.3053 sec.
+16:43:38 | INFO: Starting glTF 2.0 export
+16:43:38 | INFO: Extracting primitive: Tiger_Body
+16:43:38 | INFO: Primitives created: 2
+16:43:38 | INFO: Extracting primitive: Icosphere.026
+16:43:38 | INFO: Primitives created: 1
+16:43:38 | INFO: Extracting primitive: Icosphere.030
+16:43:38 | INFO: Primitives created: 1
+16:43:38 | INFO: Extracting primitive: Icosphere.025
+16:43:38 | INFO: Primitives created: 1
+16:43:38 | INFO: Extracting primitive: Icosphere.029
+16:43:38 | INFO: Primitives created: 1
+16:43:38 | INFO: Extracting primitive: Icosphere.027
+16:43:38 | INFO: Primitives created: 1
+16:43:38 | INFO: Extracting primitive: Icosphere.031
+16:43:38 | INFO: Primitives created: 1
+16:43:38 | INFO: Extracting primitive: Tiger_front_leg.L
+16:43:38 | INFO: Primitives created: 1
+16:43:38 | INFO: Extracting primitive: Tiger_front_leg.R
+16:43:38 | INFO: Primitives created: 1
+16:43:38 | INFO: Extracting primitive: Icosphere.022
+16:43:38 | INFO: Primitives created: 1
+16:43:38 | INFO: Extracting primitive: Icosphere.028
+16:43:38 | INFO: Primitives created: 1
+16:43:38 | INFO: Extracting primitive: Icosphere.032
+16:43:38 | INFO: Primitives created: 1
+16:43:38 | INFO: Extracting primitive: Tiger_hind_leg.L
+16:43:38 | INFO: Primitives created: 1
+16:43:38 | INFO: Extracting primitive: Tiger_hind_leg.R
+16:43:38 | INFO: Primitives created: 1
+16:43:38 | INFO: Extracting primitive: Icosphere.023
+16:43:38 | INFO: Primitives created: 1
+16:43:38 | INFO: Extracting primitive: Tiger_Neck
+16:43:38 | INFO: Primitives created: 1
+16:43:38 | INFO: Extracting primitive: Icosphere.024
+16:43:38 | INFO: Primitives created: 1
+16:43:38 | INFO: Extracting primitive: Tiger_Tail
+16:43:38 | INFO: Primitives created: 1
+16:43:38 | INFO: Finished glTF 2.0 export in 0.28037118911743164 s
+
+
+FBX export starting... 'C:\\Users\\hyunk\\OneDrive\\Desktop\\겜소공\\BaseProject_SE\\resource\\Greyhaven_Starter\\exports\\Tiger.fbx'
+(bpy.data.armatures['Armature.002'], 'POSE')
+(bpy.data.armatures['Armature.002'], 'POSE')
+(bpy.data.armatures['Armature.002'], 'POSE')
+(bpy.data.armatures['Armature.002'], 'POSE')
+(bpy.data.armatures['Armature.002'], 'POSE')
+(bpy.data.armatures['Armature.002'], 'POSE')
+(bpy.data.armatures['Armature.002'], 'POSE')
+(bpy.data.armatures['Armature.002'], 'POSE')
+(bpy.data.armatures['Armature.002'], 'POSE')
+(bpy.data.armatures['Armature.002'], 'POSE')
+(bpy.data.armatures['Armature.002'], 'POSE')
+(bpy.data.armatures['Armature.002'], 'POSE')
+(bpy.data.armatures['Armature.002'], 'POSE')
+(bpy.data.armatures['Armature.002'], 'POSE')
+(bpy.data.armatures['Armature.002'], 'POSE')
+(bpy.data.armatures['Armature.002'], 'POSE')
+(bpy.data.armatures['Armature.002'], 'POSE')
+(bpy.data.armatures['Armature.002'], 'POSE')
+export finished in 0.3030 sec.
+16:43:39 | INFO: Starting glTF 2.0 export
+16:43:39 | INFO: Extracting primitive: Cube.011
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Extracting primitive: Cube.014
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Extracting primitive: Cube.012
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Extracting primitive: Cube.015
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Extracting primitive: Cube.013
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Extracting primitive: Cube.016
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Extracting primitive: Cube.007
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Extracting primitive: Cube.009
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Extracting primitive: Cube.008
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Extracting primitive: Cube.010
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Extracting primitive: Deer_Body
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Extracting primitive: Deer_Ear.L
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Extracting primitive: Deer_Ear.R
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Extracting primitive: Icosphere.036
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Extracting primitive: Icosphere.039
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Extracting primitive: Icosphere.037
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Extracting primitive: Icosphere.040
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Extracting primitive: Deer_front_leg.L
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Extracting primitive: Deer_front_leg.R
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Extracting primitive: Icosphere.033
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Extracting primitive: Icosphere.038
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Extracting primitive: Icosphere.041
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Extracting primitive: Deer_hind_leg.L
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Extracting primitive: Deer_hind_leg.R
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Extracting primitive: Icosphere.034
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Extracting primitive: Deer_Neck
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Extracting primitive: Icosphere.035
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Extracting primitive: Deer_Tail
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Finished glTF 2.0 export in 0.3184380531311035 s
+
+
+FBX export starting... 'C:\\Users\\hyunk\\OneDrive\\Desktop\\겜소공\\BaseProject_SE\\resource\\Greyhaven_Starter\\exports\\Deer.fbx'
+(bpy.data.armatures['Armature.003'], 'POSE')
+(bpy.data.armatures['Armature.003'], 'POSE')
+(bpy.data.armatures['Armature.003'], 'POSE')
+(bpy.data.armatures['Armature.003'], 'POSE')
+(bpy.data.armatures['Armature.003'], 'POSE')
+(bpy.data.armatures['Armature.003'], 'POSE')
+(bpy.data.armatures['Armature.003'], 'POSE')
+(bpy.data.armatures['Armature.003'], 'POSE')
+(bpy.data.armatures['Armature.003'], 'POSE')
+(bpy.data.armatures['Armature.003'], 'POSE')
+(bpy.data.armatures['Armature.003'], 'POSE')
+(bpy.data.armatures['Armature.003'], 'POSE')
+(bpy.data.armatures['Armature.003'], 'POSE')
+(bpy.data.armatures['Armature.003'], 'POSE')
+(bpy.data.armatures['Armature.003'], 'POSE')
+(bpy.data.armatures['Armature.003'], 'POSE')
+(bpy.data.armatures['Armature.003'], 'POSE')
+(bpy.data.armatures['Armature.003'], 'POSE')
+(bpy.data.armatures['Armature.003'], 'POSE')
+(bpy.data.armatures['Armature.003'], 'POSE')
+(bpy.data.armatures['Armature.003'], 'POSE')
+(bpy.data.armatures['Armature.003'], 'POSE')
+(bpy.data.armatures['Armature.003'], 'POSE')
+(bpy.data.armatures['Armature.003'], 'POSE')
+(bpy.data.armatures['Armature.003'], 'POSE')
+(bpy.data.armatures['Armature.003'], 'POSE')
+(bpy.data.armatures['Armature.003'], 'POSE')
+(bpy.data.armatures['Armature.003'], 'POSE')
+export finished in 0.3135 sec.
+16:43:39 | INFO: Starting glTF 2.0 export
+16:43:39 | INFO: Extracting primitive: Cube.017
+16:43:39 | INFO: Primitives created: 2
+16:43:39 | INFO: Finished glTF 2.0 export in 0.006174802780151367 s
+
+16:43:39 | INFO: Starting glTF 2.0 export
+16:43:39 | INFO: Extracting primitive: Cube.023
+16:43:39 | INFO: Primitives created: 3
+16:43:39 | INFO: Finished glTF 2.0 export in 0.006792545318603516 s
+
+16:43:39 | INFO: Starting glTF 2.0 export
+16:43:39 | INFO: Extracting primitive: Cube.038
+16:43:39 | INFO: Primitives created: 2
+16:43:39 | INFO: Finished glTF 2.0 export in 0.0061931610107421875 s
+
+16:43:39 | INFO: Starting glTF 2.0 export
+16:43:39 | INFO: Extracting primitive: Cube.045
+16:43:39 | INFO: Primitives created: 2
+16:43:39 | INFO: Finished glTF 2.0 export in 0.006191253662109375 s
+
+16:43:39 | INFO: Starting glTF 2.0 export
+16:43:39 | INFO: Extracting primitive: Cube.048
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Finished glTF 2.0 export in 0.005021333694458008 s
+
+16:43:39 | INFO: Starting glTF 2.0 export
+16:43:39 | INFO: Extracting primitive: Cube.049
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Finished glTF 2.0 export in 0.005054950714111328 s
+
+16:43:39 | INFO: Starting glTF 2.0 export
+16:43:39 | INFO: Extracting primitive: Roof_slate
+16:43:39 | INFO: Primitives created: 2
+16:43:39 | INFO: Finished glTF 2.0 export in 0.006669282913208008 s
+
+16:43:39 | INFO: Starting glTF 2.0 export
+16:43:39 | INFO: Extracting primitive: Gable_End_2m
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Finished glTF 2.0 export in 0.004638671875 s
+
+16:43:39 | INFO: Starting glTF 2.0 export
+16:43:39 | INFO: Extracting primitive: Cube.122
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Finished glTF 2.0 export in 0.004653215408325195 s
+
+16:43:39 | INFO: Starting glTF 2.0 export
+16:43:39 | INFO: Extracting primitive: Cube.123
+16:43:39 | INFO: Primitives created: 2
+16:43:39 | INFO: Finished glTF 2.0 export in 0.006365776062011719 s
+
+16:43:39 | INFO: Starting glTF 2.0 export
+16:43:39 | INFO: Extracting primitive: Cube.128
+16:43:39 | INFO: Primitives created: 2
+16:43:39 | INFO: Finished glTF 2.0 export in 0.00642704963684082 s
+
+16:43:39 | INFO: Starting glTF 2.0 export
+16:43:39 | INFO: Extracting primitive: Cube.133
+16:43:39 | INFO: Primitives created: 3
+16:43:39 | INFO: Finished glTF 2.0 export in 0.00703120231628418 s
+
+16:43:39 | INFO: Starting glTF 2.0 export
+16:43:39 | INFO: Extracting primitive: Cube.137
+16:43:39 | INFO: Primitives created: 2
+16:43:39 | INFO: Finished glTF 2.0 export in 0.006016731262207031 s
+
+16:43:39 | INFO: Starting glTF 2.0 export
+16:43:39 | INFO: Extracting primitive: Barrel
+16:43:39 | INFO: Primitives created: 2
+16:43:39 | INFO: Finished glTF 2.0 export in 0.006043672561645508 s
+
+16:43:39 | INFO: Starting glTF 2.0 export
+16:43:39 | INFO: Extracting primitive: Clay_Pot
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Finished glTF 2.0 export in 0.005239725112915039 s
+
+16:43:39 | INFO: Starting glTF 2.0 export
+16:43:39 | INFO: Extracting primitive: Wood_Bowl
+16:43:39 | INFO: Primitives created: 1
+16:43:39 | INFO: Finished glTF 2.0 export in 0.0052607059478759766 s
+
+16:43:39 | INFO: Starting glTF 2.0 export
+16:43:39 | INFO: Extracting primitive: Cube.140
+16:43:39 | INFO: Primitives created: 2
+16:43:39 | INFO: Finished glTF 2.0 export in 0.005961418151855469 s
+
+16:43:39 | INFO: Starting glTF 2.0 export
+16:43:39 | INFO: Extracting primitive: Cube.142
+16:43:39 | INFO: Primitives created: 2
+16:43:39 | INFO: Finished glTF 2.0 export in 0.006186246871948242 s
+
+16:43:39 | INFO: Starting glTF 2.0 export
+16:43:39 | INFO: Extracting primitive: Cube.144
+16:43:39 | INFO: Primitives created: 2
+16:43:39 | INFO: Finished glTF 2.0 export in 0.034288644790649414 s
+
+16:43:39 | INFO: Starting glTF 2.0 export
+16:43:39 | INFO: Extracting primitive: Cube.146
+16:43:39 | INFO: Primitives created: 2
+16:43:39 | INFO: Finished glTF 2.0 export in 0.00597071647644043 s
+
+16:43:40 | INFO: Starting glTF 2.0 export
+16:43:40 | INFO: Extracting primitive: Tree_Oak_trunk
+16:43:40 | INFO: Primitives created: 3
+16:43:40 | INFO: Finished glTF 2.0 export in 0.006999492645263672 s
+
+16:43:40 | INFO: Starting glTF 2.0 export
+16:43:40 | INFO: Extracting primitive: Tree_Pine_trunk
+16:43:40 | INFO: Primitives created: 2
+16:43:40 | INFO: Finished glTF 2.0 export in 0.006144046783447266 s
+
+16:43:40 | INFO: Starting glTF 2.0 export
+16:43:40 | INFO: Extracting primitive: Grass_blade
+16:43:40 | INFO: Primitives created: 1
+16:43:40 | INFO: Finished glTF 2.0 export in 0.004927873611450195 s
+
+16:43:40 | INFO: Starting glTF 2.0 export
+16:43:40 | INFO: Extracting primitive: Cube.159
+16:43:40 | INFO: Primitives created: 2
+16:43:40 | INFO: Finished glTF 2.0 export in 0.0068645477294921875 s
+
+16:43:40 | INFO: Starting glTF 2.0 export
+16:43:40 | INFO: Extracting primitive: Icosphere.058
+16:43:40 | INFO: Primitives created: 1
+16:43:40 | INFO: Finished glTF 2.0 export in 0.004899024963378906 s
+
+16:43:40 | INFO: Starting glTF 2.0 export
+16:43:40 | INFO: Extracting primitive: Crystal_shard
+16:43:40 | INFO: Primitives created: 1
+16:43:40 | INFO: Finished glTF 2.0 export in 0.005365610122680664 s
+
+16:43:40 | INFO: Starting glTF 2.0 export
+16:43:40 | INFO: Extracting primitive: Cube.166
+16:43:40 | INFO: Primitives created: 1
+16:43:40 | INFO: Finished glTF 2.0 export in 0.005492687225341797 s
+C:\Users\hyunk\OneDrive\Desktop\겜소공\BaseProject_SE\resource\Greyhaven_Starter\source\build_assets.py:561: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  portable=bpy.data.materials.new(mat.name+'_PBR');portable.use_nodes=True;nt=portable.node_tree;bs=nt.nodes.get('Principled BSDF')
+
+16:43:41 | INFO: Starting glTF 2.0 export
+16:43:41 | INFO: Extracting primitive: Cube.167
+16:43:41 | INFO: Primitives created: 1
+16:43:41 | INFO: Finished glTF 2.0 export in 0.0400242805480957 s
+
+16:43:43 | INFO: Starting glTF 2.0 export
+16:43:43 | INFO: Extracting primitive: Cube.168
+16:43:43 | INFO: Primitives created: 1
+16:43:43 | INFO: Finished glTF 2.0 export in 0.05379772186279297 s
+
+16:43:45 | INFO: Starting glTF 2.0 export
+16:43:45 | INFO: Extracting primitive: Cube.169
+16:43:45 | INFO: Primitives created: 1
+16:43:45 | INFO: Finished glTF 2.0 export in 0.038767337799072266 s
+
+16:43:47 | INFO: Starting glTF 2.0 export
+16:43:47 | INFO: Extracting primitive: Cube.170
+16:43:47 | INFO: Primitives created: 1
+16:43:47 | INFO: Finished glTF 2.0 export in 0.041155099868774414 s
+00:27.546  render           | Saved: 'C:\Users\hyunk\OneDrive\Desktop\겜소공\BaseProject_SE\resource\Greyhaven_Starter\previews\01_village_overview.png'
+00:30.640  render           | Saved: 'C:\Users\hyunk\OneDrive\Desktop\겜소공\BaseProject_SE\resource\Greyhaven_Starter\previews\02_rigged_characters.png'
+00:31.375  render           | Saved: 'C:\Users\hyunk\OneDrive\Desktop\겜소공\BaseProject_SE\resource\Greyhaven_Starter\previews\RIG_Human_7H_walk_1.png'
+00:32.062  render           | Saved: 'C:\Users\hyunk\OneDrive\Desktop\겜소공\BaseProject_SE\resource\Greyhaven_Starter\previews\RIG_Human_7H_walk_9.png'
+00:32.750  render           | Saved: 'C:\Users\hyunk\OneDrive\Desktop\겜소공\BaseProject_SE\resource\Greyhaven_Starter\previews\RIG_Human_7H_walk_17.png'
+00:33.453  render           | Saved: 'C:\Users\hyunk\OneDrive\Desktop\겜소공\BaseProject_SE\resource\Greyhaven_Starter\previews\RIG_Human_7H_walk_25.png'
+00:34.125  render           | Saved: 'C:\Users\hyunk\OneDrive\Desktop\겜소공\BaseProject_SE\resource\Greyhaven_Starter\previews\RIG_Wolf_walk_1.png'
+00:34.812  render           | Saved: 'C:\Users\hyunk\OneDrive\Desktop\겜소공\BaseProject_SE\resource\Greyhaven_Starter\previews\RIG_Wolf_walk_9.png'
+00:35.484  render           | Saved: 'C:\Users\hyunk\OneDrive\Desktop\겜소공\BaseProject_SE\resource\Greyhaven_Starter\previews\RIG_Wolf_walk_17.png'
+00:36.187  render           | Saved: 'C:\Users\hyunk\OneDrive\Desktop\겜소공\BaseProject_SE\resource\Greyhaven_Starter\previews\RIG_Wolf_walk_25.png'
+00:36.921  render           | Saved: 'C:\Users\hyunk\OneDrive\Desktop\겜소공\BaseProject_SE\resource\Greyhaven_Starter\previews\RIG_Tiger_walk_1.png'
+00:37.671  render           | Saved: 'C:\Users\hyunk\OneDrive\Desktop\겜소공\BaseProject_SE\resource\Greyhaven_Starter\previews\RIG_Tiger_walk_9.png'
+00:38.406  render           | Saved: 'C:\Users\hyunk\OneDrive\Desktop\겜소공\BaseProject_SE\resource\Greyhaven_Starter\previews\RIG_Tiger_walk_17.png'
+00:39.140  render           | Saved: 'C:\Users\hyunk\OneDrive\Desktop\겜소공\BaseProject_SE\resource\Greyhaven_Starter\previews\RIG_Tiger_walk_25.png'
+00:39.859  render           | Saved: 'C:\Users\hyunk\OneDrive\Desktop\겜소공\BaseProject_SE\resource\Greyhaven_Starter\previews\RIG_Deer_walk_1.png'
+00:40.531  render           | Saved: 'C:\Users\hyunk\OneDrive\Desktop\겜소공\BaseProject_SE\resource\Greyhaven_Starter\previews\RIG_Deer_walk_9.png'
+00:41.203  render           | Saved: 'C:\Users\hyunk\OneDrive\Desktop\겜소공\BaseProject_SE\resource\Greyhaven_Starter\previews\RIG_Deer_walk_17.png'
+00:41.906  render           | Saved: 'C:\Users\hyunk\OneDrive\Desktop\겜소공\BaseProject_SE\resource\Greyhaven_Starter\previews\RIG_Deer_walk_25.png'
+
+Info: Saved as "Greyhaven_Starter.blend"
+GREYHAVEN_BUILD_COMPLETE
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

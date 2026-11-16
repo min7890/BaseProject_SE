@@ -1,0 +1,120 @@
+Extensions: writing cache failed ([WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\hyunk\\AppData\\Roaming\\Blender Foundation').
+Extensions: writing cache failed ([WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\hyunk\\AppData\\Roaming\\Blender Foundation').
+Extensions: writing cache failed ([WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\hyunk\\AppData\\Roaming\\Blender Foundation').
+Extensions: writing cache failed ([WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\hyunk\\AppData\\Roaming\\Blender Foundation').
+Extensions: writing cache failed ([WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\hyunk\\AppData\\Roaming\\Blender Foundation').
+16:45:11 | INFO: Data are loaded, start creating Blender stuff
+16:45:11 | INFO: Blender create Mesh node Belt
+16:45:11 | INFO: Blender create Mesh node Cube.006
+16:45:11 | INFO: Blender create Mesh node Body_neck
+16:45:11 | INFO: Blender create Mesh node Boot.L
+16:45:11 | INFO: Blender create Mesh node Boot.R
+16:45:11 | INFO: Blender create Mesh node Cube.004
+16:45:11 | INFO: Blender create Mesh node Cube.005
+16:45:11 | INFO: Blender create Mesh node Icosphere.002
+16:45:11 | INFO: Blender create Mesh node Icosphere.004
+16:45:11 | INFO: Blender create Mesh node Cube.001
+16:45:11 | INFO: Blender create Mesh node Cube.002
+16:45:11 | INFO: Blender create Mesh node Icosphere.003
+16:45:11 | INFO: Blender create Mesh node Icosphere.005
+16:45:11 | INFO: Blender create Mesh node Cube.003
+16:45:11 | INFO: Blender create Mesh node Icosphere.006
+16:45:11 | INFO: Blender create Mesh node Hair_01_cropped
+16:45:11 | INFO: Blender create Mesh node Icosphere.008
+16:45:11 | INFO: Blender create Mesh node Icosphere.010
+16:45:11 | INFO: Blender create Mesh node Head_01_angular
+16:45:11 | INFO: Blender create Mesh node Linen_collar
+16:45:11 | INFO: Blender create Mesh node Sleeve.L
+16:45:11 | INFO: Blender create Mesh node Sleeve.R
+16:45:11 | INFO: Blender create Mesh node Icosphere.009
+16:45:11 | INFO: Blender create Mesh node Icosphere.011
+16:45:11 | INFO: Blender create Mesh node Trousers.L
+16:45:11 | INFO: Blender create Mesh node Trousers.R
+16:45:11 | INFO: Blender create Mesh node Tunic_01_indigo
+16:45:11 | INFO: glTF import finished in 0.05s
+Extensions: writing cache failed ([WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\hyunk\\AppData\\Roaming\\Blender Foundation').
+16:45:11 | INFO: Data are loaded, start creating Blender stuff
+16:45:11 | INFO: Blender create Mesh node Wolf_Body
+16:45:11 | INFO: Blender create Mesh node Wolf_Ear.L
+16:45:11 | INFO: Blender create Mesh node Wolf_Ear.R
+16:45:11 | INFO: Blender create Mesh node Icosphere.015
+16:45:11 | INFO: Blender create Mesh node Icosphere.018
+16:45:11 | INFO: Blender create Mesh node Icosphere.016
+16:45:11 | INFO: Blender create Mesh node Icosphere.019
+16:45:11 | INFO: Blender create Mesh node Wolf_front_leg.L
+16:45:11 | INFO: Blender create Mesh node Wolf_front_leg.R
+16:45:11 | INFO: Blender create Mesh node Icosphere.012
+16:45:11 | INFO: Blender create Mesh node Icosphere.017
+16:45:11 | INFO: Blender create Mesh node Icosphere.020
+16:45:11 | INFO: Blender create Mesh node Wolf_hind_leg.L
+16:45:11 | INFO: Blender create Mesh node Wolf_hind_leg.R
+16:45:11 | INFO: Blender create Mesh node Icosphere.013
+16:45:11 | INFO: Blender create Mesh node Wolf_Neck
+16:45:11 | INFO: Blender create Mesh node Icosphere.014
+16:45:11 | INFO: Blender create Mesh node Wolf_Tail
+16:45:11 | INFO: Blender create Mesh node Icosphere.021
+16:45:11 | INFO: glTF import finished in 0.05s
+Extensions: writing cache failed ([WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\hyunk\\AppData\\Roaming\\Blender Foundation').
+16:45:11 | INFO: Data are loaded, start creating Blender stuff
+16:45:11 | INFO: Blender create Mesh node Tiger_Body
+16:45:11 | INFO: Blender create Mesh node Icosphere.026
+16:45:11 | INFO: Blender create Mesh node Icosphere.030
+16:45:11 | INFO: Blender create Mesh node Icosphere.025
+16:45:11 | INFO: Blender create Mesh node Icosphere.029
+16:45:11 | INFO: Blender create Mesh node Icosphere.027
+16:45:11 | INFO: Blender create Mesh node Icosphere.031
+16:45:11 | INFO: Blender create Mesh node Tiger_front_leg.L
+16:45:11 | INFO: Blender create Mesh node Tiger_front_leg.R
+16:45:11 | INFO: Blender create Mesh node Icosphere.022
+16:45:11 | INFO: Blender create Mesh node Icosphere.028
+16:45:11 | INFO: Blender create Mesh node Icosphere.032
+16:45:11 | INFO: Blender create Mesh node Tiger_hind_leg.L
+16:45:11 | INFO: Blender create Mesh node Tiger_hind_leg.R
+16:45:11 | INFO: Blender create Mesh node Icosphere.023
+16:45:11 | INFO: Blender create Mesh node Tiger_Neck
+16:45:11 | INFO: Blender create Mesh node Icosphere.024
+16:45:11 | INFO: Blender create Mesh node Tiger_Tail
+16:45:11 | INFO: glTF import finished in 0.05s
+Extensions: writing cache failed ([WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\hyunk\\AppData\\Roaming\\Blender Foundation').
+16:45:11 | INFO: Data are loaded, start creating Blender stuff
+16:45:11 | INFO: Blender create Mesh node Cube.011
+16:45:11 | INFO: Blender create Mesh node Cube.014
+16:45:11 | INFO: Blender create Mesh node Cube.012
+16:45:11 | INFO: Blender create Mesh node Cube.015
+16:45:11 | INFO: Blender create Mesh node Cube.013
+16:45:11 | INFO: Blender create Mesh node Cube.016
+16:45:11 | INFO: Blender create Mesh node Cube.007
+16:45:11 | INFO: Blender create Mesh node Cube.009
+16:45:11 | INFO: Blender create Mesh node Cube.008
+16:45:11 | INFO: Blender create Mesh node Cube.010
+16:45:11 | INFO: Blender create Mesh node Deer_Body
+16:45:11 | INFO: Blender create Mesh node Deer_Ear.L
+16:45:11 | INFO: Blender create Mesh node Deer_Ear.R
+16:45:11 | INFO: Blender create Mesh node Icosphere.036
+16:45:11 | INFO: Blender create Mesh node Icosphere.039
+16:45:11 | INFO: Blender create Mesh node Icosphere.037
+16:45:11 | INFO: Blender create Mesh node Icosphere.040
+16:45:11 | INFO: Blender create Mesh node Deer_front_leg.L
+16:45:11 | INFO: Blender create Mesh node Deer_front_leg.R
+16:45:11 | INFO: Blender create Mesh node Icosphere.033
+16:45:11 | INFO: Blender create Mesh node Icosphere.038
+16:45:11 | INFO: Blender create Mesh node Icosphere.041
+16:45:11 | INFO: Blender create Mesh node Deer_hind_leg.L
+16:45:11 | INFO: Blender create Mesh node Deer_hind_leg.R
+16:45:11 | INFO: Blender create Mesh node Icosphere.034
+16:45:11 | INFO: Blender create Mesh node Deer_Neck
+16:45:11 | INFO: Blender create Mesh node Icosphere.035
+16:45:11 | INFO: Blender create Mesh node Deer_Tail
+16:45:11 | INFO: glTF import finished in 0.06s
+Extensions: writing cache failed ([WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\hyunk\\AppData\\Roaming\\Blender Foundation').
+FBX version: 7400
+Extensions: writing cache failed ([WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\hyunk\\AppData\\Roaming\\Blender Foundation').
+FBX version: 7400
+Extensions: writing cache failed ([WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\hyunk\\AppData\\Roaming\\Blender Foundation').
+FBX version: 7400
+Extensions: writing cache failed ([WinError 5] 액세스가 거부되었습니다: 'C:\\Users\\hyunk\\AppData\\Roaming\\Blender Foundation').
+FBX version: 7400
+ROUNDTRIP_COMPLETE {"Human_7H.glb": {"rigs": 1, "skinned_meshes": 27, "actions": 9, "action_names": ["Attack", "BindPose", "Idle", "Jump", "Run", "TurnBase", "TurnLeft", "TurnRight", "Walk"]}, "Wolf.glb": {"rigs": 1, "skinned_meshes": 19, "actions": 9, "action_names": ["Attack", "BindPose", "Idle", "Jump", "Run", "TurnBase", "TurnLeft", "TurnRight", "Walk"]}, "Tiger.glb": {"rigs": 1, "skinned_meshes": 18, "actions": 9, "action_names": ["Attack", "BindPose", "Idle", "Jump", "Run", "TurnBase", "TurnLeft", "TurnRight", "Walk"]}, "Deer.glb": {"rigs": 1, "skinned_meshes": 28, "actions": 9, "action_names": ["Attack", "BindPose", "Idle", "Jump", "Run", "TurnBase", "TurnLeft", "TurnRight", "Walk"]}, "Human_7H.fbx": {"rigs": 1, "skinned_meshes": 27, "actions": 9, "action_names": ["RIG_Human_7H|Attack", "RIG_Human_7H|BindPose", "RIG_Human_7H|Idle", "RIG_Human_7H|Jump", "RIG_Human_7H|Run", "RIG_Human_7H|TurnBase", "RIG_Human_7H|TurnLeft", "RIG_Human_7H|TurnRight", "RIG_Human_7H|Walk"]}, "Wolf.fbx": {"rigs": 1, "skinned_meshes": 19, "actions": 9, "action_names": ["RIG_Wolf|Attack", "RIG_Wolf|BindPose", "RIG_Wolf|Idle", "RIG_Wolf|Jump", "RIG_Wolf|Run", "RIG_Wolf|TurnBase", "RIG_Wolf|TurnLeft", "RIG_Wolf|TurnRight", "RIG_Wolf|Walk"]}, "Tiger.fbx": {"rigs": 1, "skinned_meshes": 18, "actions": 9, "action_names": ["RIG_Tiger|Attack", "RIG_Tiger|BindPose", "RIG_Tiger|Idle", "RIG_Tiger|Jump", "RIG_Tiger|Run", "RIG_Tiger|TurnBase", "RIG_Tiger|TurnLeft", "RIG_Tiger|TurnRight", "RIG_Tiger|Walk"]}, "Deer.fbx": {"rigs": 1, "skinned_meshes": 28, "actions": 9, "action_names": ["RIG_Deer|Attack", "RIG_Deer|BindPose", "RIG_Deer|Idle", "RIG_Deer|Jump", "RIG_Deer|Run", "RIG_Deer|TurnBase", "RIG_Deer|TurnLeft", "RIG_Deer|TurnRight", "RIG_Deer|Walk"]}}
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit
