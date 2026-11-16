@@ -29,6 +29,21 @@ const Job kJobs[] = {{L"경비병", 160, 18, 4, 3},
                      {L"배달부", 100, 12, 1, 2}};
 const int kResidentJobs[] = {0, 1, 2, 5, 4, 3, 1, 6, 3, 1, 0, 1,
                              1, 4, 3, 3, 2, 2, 1, 7, 4, 0, 5, 3};
+// Stable personal names keep residents recognizable across resets and village travel.
+const wchar_t* const kResidentNames[] = {
+    L"브루노", L"에이든", L"루카스", L"레온", L"테오", L"노아", L"리암", L"에단", L"오웬", L"로건",
+    L"엘리엇", L"아서", L"헨리", L"올리버", L"오스카", L"펠릭스", L"휴고", L"마일로", L"핀", L"이안",
+    L"에밀", L"루이스", L"율리안", L"마르코", L"다니엘", L"다비드", L"시몬", L"가브리엘", L"라파엘", L"니콜라",
+    L"빅터", L"빈센트", L"알렉스", L"벤자민", L"사무엘", L"토마스", L"토비아스", L"마티아스", L"로렌스", L"세드릭",
+    L"로빈", L"에드윈", L"알프레드", L"프레드", L"조엘", L"요한", L"카를", L"안톤", L"에릭", L"아드리안",
+    L"클라라", L"엠마", L"소피아", L"올리비아", L"아멜리아", L"샬럿", L"엘라", L"미아", L"릴리", L"로즈",
+    L"루시", L"앨리스", L"그레이스", L"에바", L"아이리스", L"루나", L"노라", L"레아", L"한나", L"사라",
+    L"안나", L"마리아", L"엘레나", L"이사벨", L"줄리아", L"에밀리", L"마틸다", L"세실리아", L"비올라", L"리디아",
+    L"실비아", L"베라", L"니나", L"로라", L"플로라", L"아델", L"오드리", L"셀린", L"비비안", L"에스텔",
+    L"카밀라", L"테레사", L"헬레나", L"마르타", L"조안나", L"엘리사", L"베아트리체", L"아그네스", L"프리다", L"잉그리드"
+};
+static_assert(sizeof(kResidentNames) / sizeof(kResidentNames[0]) >= WorldLayout::ResidentCount,
+              "Every resident needs a personal name.");
 constexpr int kWidth = WorldLayout::Width;
 constexpr int kHeight = WorldLayout::Height;
 const int kDx[] = {1, -1, 0, 0};
@@ -128,8 +143,7 @@ void VillageSociety::Reset(ActorCollection<Npc>& residents,
             npc.occupation = 7;
         npc.personality = int(i % 4);
         const Job& job = kJobs[npc.occupation];
-        npc.displayName =
-            villages[npc.village].name + L" " + job.name + L" " + std::to_wstring(slot + 1);
+        npc.displayName = kResidentNames[i];
         npc.maxHealth = job.hp + int(i % 2) * 10;
         npc.health = npc.maxHealth;
         npc.attackPower = job.attack;

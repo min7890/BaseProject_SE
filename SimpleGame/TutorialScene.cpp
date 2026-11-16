@@ -1468,8 +1468,11 @@ void ConfigureActors()
                           npc.modelDirection);
             const Vec2 label = Project(actor.GetWorldPosition());
 
-            g_Renderer->DrawText(label.x - 35, label.y + 96,
-                                npc.displayName + L" · " + g_Society.JobName(npc));
+            const std::wstring& job = g_Society.JobName(npc);
+            g_Renderer->DrawText(label.x - float(npc.displayName.size()) * 9.0f,
+                                label.y + 118, npc.displayName, 0.96f, 0.94f, 0.90f);
+            g_Renderer->DrawText(label.x - float(job.size()) * 9.0f,
+                                label.y + 96, job, 1.0f, 0.85f, 0.20f);
         };
     }
     for (size_t i = 0; i < g_Animals.size(); ++i)
