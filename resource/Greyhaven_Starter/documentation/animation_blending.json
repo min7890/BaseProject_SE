@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "fps": 30,
+  "notes": "Art-side transition recommendations only; no runtime integration. phase is normalised 0..1.",
+  "loop_clips": ["Idle", "Walk", "Run"],
+  "static_poses": ["BindPose", "TurnBase"],
+  "transitions": [
+    {"from": "Idle", "to": "Walk", "blend_seconds": 0.16},
+    {"from": "Idle", "to": "Run", "blend_seconds": 0.20},
+    {"from": "Walk", "to": "Run", "blend_seconds": 0.20, "sync": "normalised_phase", "animal_override_seconds": 0.25},
+    {"from": "Run", "to": "Walk", "blend_seconds": 0.20, "sync": "normalised_phase", "animal_override_seconds": 0.25},
+    {"from": "locomotion", "to": "Idle", "blend_seconds": 0.18},
+    {"from": "Idle", "to": "TurnBase", "blend_seconds": 0.10},
+    {"from": "TurnLeft|TurnRight", "to": "Idle", "blend_seconds": 0.15, "carry_root_yaw_to_actor": true},
+    {"from": "Attack", "to": "previous_state", "blend_seconds": 0.12},
+    {"from": "Jump", "to": "previous_state", "blend_seconds": 0.15}
+  ],
+  "human_feet": {
+    "left": {"swing": [0.0, 0.5], "landing_phase": 0.5},
+    "right": {"swing": [0.5, 1.0], "landing_phase": 0.0}
+  },
+  "quadruped_phase_offsets_radians": {
+    "walk": {"front.L": 0.0, "front.R": 3.14159265, "hind.L": 3.14159265, "hind.R": 0.0},
+    "run": {"front.L": 0.0, "front.R": 0.4, "hind.L": 2.67035376, "hind.R": 3.07035376},
+    "stance_rule": "sin(2*pi*phase+offset)<=0",
+    "swing_rule": "sin(2*pi*phase+offset)>0",
+    "transition_anchor": "front.L landing at phase 0.5"
+  },
+  "events": {
+    "Attack": {"impact_frame": 13},
+    "Jump": {"takeoff_frame": 8, "apex_frame": 19, "land_frame": 31}
+  },
+  "root_motion": {"Walk": "in_place", "Run": "in_place", "Jump": "root_fixed_visual_body_height", "TurnLeft": "+90_degrees_Z", "TurnRight": "-90_degrees_Z"},
+  "rig_compatibility": {"human": "RIG_Human_7H", "quadrupeds": "same_species_only"}
+}

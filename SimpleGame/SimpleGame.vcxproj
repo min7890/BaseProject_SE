@@ -70,12 +70,22 @@
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Label="VerifiedGameTarget">
+    <!-- A distinct target avoids reusing the old executable/ILK after the artifact path change. -->
+    <TargetName>SimpleGameWorld</TargetName>
+    <LocalDebuggerCommand>$(TargetPath)</LocalDebuggerCommand>
+    <LocalDebuggerWorkingDirectory>$(OutDir)</LocalDebuggerWorkingDirectory>
+  </PropertyGroup>
+  <PropertyGroup Label="LocalBuildArtifacts" Condition="'$(LOCALAPPDATA)' != ''">
+    <!-- Keep compiler objects, PCH/PDB and tracking logs outside the synced source tree. -->
+    <IntDir>$(LOCALAPPDATA)\BaseProject_SE\Intermediate\$(ProjectName)\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
-    <LinkIncremental>true</LinkIncremental>
+    <LinkIncremental>false</LinkIncremental>
     <ExecutablePath>$(ExecutablePath)</ExecutablePath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
-    <LinkIncremental>true</LinkIncremental>
+    <LinkIncremental>false</LinkIncremental>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <LinkIncremental>false</LinkIncremental>
@@ -96,7 +106,7 @@
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>.\Dependencies;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>kernel32.lib;user32.lib;gdi32.lib;winspool.lib;comdlg32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;odbc32.lib;odbccp32.lib;%(AdditionalDependencies);opengl32.lib;freeglut.lib;glew32.lib;</AdditionalDependencies>
+      <AdditionalDependencies>kernel32.lib;user32.lib;gdi32.lib;winspool.lib;comdlg32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;odbc32.lib;odbccp32.lib;%(AdditionalDependencies);opengl32.lib;</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
@@ -112,7 +122,7 @@
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>.\Dependencies\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>kernel32.lib;user32.lib;gdi32.lib;winspool.lib;comdlg32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;odbc32.lib;odbccp32.lib;%(AdditionalDependencies);freeglut.lib;glew32.lib;</AdditionalDependencies>
+      <AdditionalDependencies>kernel32.lib;user32.lib;gdi32.lib;winspool.lib;comdlg32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;odbc32.lib;odbccp32.lib;%(AdditionalDependencies);opengl32.lib;</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
@@ -132,7 +142,7 @@
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>.\Dependencies;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>kernel32.lib;user32.lib;gdi32.lib;winspool.lib;comdlg32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;odbc32.lib;odbccp32.lib;%(AdditionalDependencies);freeglut.lib;glew32.lib;</AdditionalDependencies>
+      <AdditionalDependencies>kernel32.lib;user32.lib;gdi32.lib;winspool.lib;comdlg32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;odbc32.lib;odbccp32.lib;%(AdditionalDependencies);opengl32.lib;</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -151,7 +161,7 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>kernel32.lib;user32.lib;gdi32.lib;winspool.lib;comdlg32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;odbc32.lib;odbccp32.lib;%(AdditionalDependencies);freeglut.lib;glew32.lib;</AdditionalDependencies>
+      <AdditionalDependencies>kernel32.lib;user32.lib;gdi32.lib;winspool.lib;comdlg32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;odbc32.lib;odbccp32.lib;%(AdditionalDependencies);opengl32.lib;</AdditionalDependencies>
       <AdditionalLibraryDirectories>.\Dependencies\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
@@ -160,11 +170,25 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Renderer.h" />
+    <ClInclude Include="Profiler.h" />
+    <ClInclude Include="WorldMonitor.h" />
+    <ClInclude Include="VillageSociety.h" />
+    <ClInclude Include="PlayerState.h" />
+    <ClInclude Include="SwordCombat.h" />
+    <ClInclude Include="BuildIdentity.h" />
+    <ClInclude Include="WorldLayout.h" />
+    <ClInclude Include="WorldCollision.h" />
+    <ClInclude Include="VillageStatistics.h" />
+    <ClInclude Include="WildernessPopulation.h" />
     <ClInclude Include="stdafx.h" />
     <ClInclude Include="targetver.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Renderer.cpp" />
+    <ClCompile Include="Profiler.cpp" />
+    <ClCompile Include="WorldMonitor.cpp" />
+    <ClCompile Include="VillageSociety.cpp" />
+    <ClCompile Include="WildernessPopulation.cpp" />
     <ClCompile Include="SimpleGame.cpp" />
     <ClCompile Include="stdafx.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
@@ -177,10 +201,85 @@
 	<None Include="Shaders\PostProcess.fs" />
 	<None Include="Shaders\PostProcess.vs" />
     <None Include="Shaders\SolidRect.fs" />
+    <None Include="Shaders\Batch.fs" />
+    <None Include="Shaders\Batch.vs" />
+    <None Include="..\resource\Greyhaven_Starter\runtime\world.atlas" />
+    <None Include="..\resource\Greyhaven_Starter\runtime\world.rgba" />
+    <None Include="..\resource\Greyhaven_Starter\source\bake_game_atlas.py" />
+    <None Include="..\resource\Greyhaven_Starter\source\test_game_atlas.cjs" />
+    <None Include="Monitor\index.html" />
+    <None Include="Monitor\style.css" />
+    <None Include="Monitor\model.js" />
+    <None Include="Monitor\app.js" />
+    <None Include="Monitor\model.test.cjs" />
+    <None Include="Monitor\OpenMonitor.ps1" />
     <None Include="Shaders\SolidRect.vs" />
     <None Include="..\튜토리얼_프로토타입_v3_개선내용.txt" />
   </ItemGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <PreprocessorDefinitions>GLEW_STATIC;_GLFW_WIN32;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary Condition="'$(Configuration)'=='Debug'">MultiThreadedDebug</RuntimeLibrary>
+      <RuntimeLibrary Condition="'$(Configuration)'=='Release'">MultiThreaded</RuntimeLibrary>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="Dependencies\glew.c"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
+    <ClCompile Include="Dependencies\glfw\src\context.c"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
+    <ClCompile Include="Dependencies\glfw\src\init.c"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
+    <ClCompile Include="Dependencies\glfw\src\input.c"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
+    <ClCompile Include="Dependencies\glfw\src\monitor.c"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
+    <ClCompile Include="Dependencies\glfw\src\platform.c"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
+    <ClCompile Include="Dependencies\glfw\src\vulkan.c"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
+    <ClCompile Include="Dependencies\glfw\src\window.c"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
+    <ClCompile Include="Dependencies\glfw\src\egl_context.c"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
+    <ClCompile Include="Dependencies\glfw\src\osmesa_context.c"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
+    <ClCompile Include="Dependencies\glfw\src\null_init.c"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
+    <ClCompile Include="Dependencies\glfw\src\null_monitor.c"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
+    <ClCompile Include="Dependencies\glfw\src\null_window.c"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
+    <ClCompile Include="Dependencies\glfw\src\null_joystick.c"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
+    <ClCompile Include="Dependencies\glfw\src\win32_module.c"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
+    <ClCompile Include="Dependencies\glfw\src\win32_time.c"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
+    <ClCompile Include="Dependencies\glfw\src\win32_thread.c"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
+    <ClCompile Include="Dependencies\glfw\src\win32_init.c"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
+    <ClCompile Include="Dependencies\glfw\src\win32_joystick.c"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
+    <ClCompile Include="Dependencies\glfw\src\win32_monitor.c"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
+    <ClCompile Include="Dependencies\glfw\src\win32_window.c"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
+    <ClCompile Include="Dependencies\glfw\src\wgl_context.c"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
+  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Target Name="CopyRuntimeAssets" AfterTargets="Build">
+    <ItemGroup>
+      <ShaderAsset Include="$(ProjectDir)Shaders\**\*" />
+      <MonitorAsset Include="$(ProjectDir)Monitor\**\*" />
+      <WorldAsset Include="$(ProjectDir)..\resource\Greyhaven_Starter\runtime\world.atlas;$(ProjectDir)..\resource\Greyhaven_Starter\runtime\world.rgba" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ShaderAsset)" DestinationFiles="@(ShaderAsset->'$(OutDir)Shaders\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(MonitorAsset)" DestinationFiles="@(MonitorAsset->'$(OutDir)Monitor\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(WorldAsset)" DestinationFolder="$(OutDir)resource\Greyhaven_Starter\runtime" SkipUnchangedFiles="true" />
+  </Target>
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
+  <ItemGroup>
+    <ClInclude Include="Actor.h" />
+    <ClCompile Include="Actor.cpp" />
+    <ClInclude Include="SceneGraph.h" />
+    <ClCompile Include="SceneGraph.cpp" />
+    <ClInclude Include="TutorialScene.h" />
+    <ClCompile Include="TutorialScene.cpp" />
+    <ClInclude Include="TutorialActors.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="LevelOne.h" />
+    <ClCompile Include="LevelOne.cpp" />
+    <ClInclude Include="LevelWorld.h" />
+    <ClCompile Include="LevelWorld.cpp" />
+    <ClInclude Include="ModelCache.h" />
+    <ClCompile Include="ModelCache.cpp" />
+    <ClInclude Include="LevelActors.h" />
+    <ClInclude Include="ActorCollection.h" />
+    <None Include="Shaders\LevelEffect.vs" />
+    <None Include="Shaders\LevelEffect.fs" />
+    <None Include="Cache\level_one_models_v1.txt" />
+  </ItemGroup>
 </Project>

@@ -1,0 +1,21 @@
+# Runtime profiling output; source and model caches remain unaffected.
+**/Logs/profile_*.jsonl
+
+# Generated navigation graph; rebuilt and validated against the current village layout.
+/SimpleGame/Cache/tutorial_navigation_v2.txt
+/SimpleGame/Cache/tutorial_navigation_v2.tmp
+/build/
+
+# Visual Studio local state and generated build output.
+/.vs/
+/Debug/
+/Release/
+/x64/
+/SimpleGame/x64/
+/SimpleGame/Debug/
+/SimpleGame/Release/
+
+# Blender backup and asset-generation scratch output.
+*.blend1
+/resource/Greyhaven_Starter/runtime/_frame.png
+/resource/Greyhaven_Starter/source/*.log

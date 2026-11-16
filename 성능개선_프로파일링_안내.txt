@@ -1,0 +1,163 @@
+성능 개선 및 지속 프로파일링 안내
+작성일: 2026-09-23
+대상: BaseProject_SE / SimpleGame
+이번 작업에서는 빌드와 게임 실행을 하지 않았습니다. 아래 성능 효과는 구조 변경 내용이며 실측 FPS 보장이 아닙니다.
+
+1. 적용한 최적화
+- CPU 구간 계측과 비동기 GPU timestamp 계측을 추가했습니다.
+- Renderer의 도형 호출은 즉시 OpenGL 호출하지 않고 인스턴스 큐에 쌓습니다.
+- 사각형/타원/마름모/물/불꽃/문자를 공통 쿼드 인스턴스 형식으로 제출합니다.
+- 큐의 순서를 유지합니다. 투명한 나무나 캐릭터를 재질 순으로 재정렬하지 않습니다.
+- 한 배치에 최대 8,192개 인스턴스를 넣습니다. 패스/텍스처/시간 변경/정적 청크 제출/용량 한계에서 필요한 만큼 flush합니다.
+- OpenGL draw_calls는 실제 glDrawArrays/glDrawArraysInstanced 호출 수입니다.
+  인스턴스 1,000개를 한 번에 제출하면 draw_calls는 1입니다.
+- 레벨 1의 41x41 지형은 8x8 단위의 정적 GPU 청크 36개로 구성했습니다.
+  화면 밖 청크는 제출하지 않습니다. 재생성(R) 때만 지형 버퍼를 다시 만듭니다.
+  물은 지형 버퍼를 갱신하지 않고 시간 uniform으로 움직입니다.
+- 지형은 TerrainChunk Actor, 나무와 돌은 청크의 자식 Actor로 관리합니다.
+  기존 게임플레이 타일 정보와 충돌/경로 탐색용 Map 데이터는 유지됩니다.
+- 튜토리얼은 공통 배치/문자 아틀라스/정렬 전 컬링을 사용합니다.
+  튜토리얼의 지형 생성 코드는 동적 제출을 유지하며 레벨 1처럼 청크 캐시로 변환하지 않았습니다.
+- GDI 글리프를 처음 사용할 때만 rasterize한 뒤 R8 폰트 아틀라스에 올립니다.
+  이후에는 문자 쿼드들을 배치합니다. 글자마다 display list를 호출하지 않습니다.
+- SceneGraph는 레이어와 화면 영역을 먼저 검사한 뒤 정렬하고, 정렬 키는 1회 계산합니다.
+  순회용 vector 저장 공간을 재사용하고 삭제가 발생했을 때만 Prune합니다.
+- 매 도형마다 하던 uniform 위치 조회와 정점 속성 설정을 초기화 시점으로 옮겼습니다.
+- 사용하지 않는 예전 도형용 GPU 버퍼와 셰이더 초기화 경로를 제거했습니다.
+  기존 SolidRect/LevelEffect 셰이더 파일 자체는 삭제하지 않았습니다.
+
+2. 실행 및 로그 저장
+- 필요한 OpenGL 버전: 3.3 이상. 지원하지 않으면 초기화 실패 메시지를 출력합니다.
+- 기본: 매 프레임 JSON 한 줄을 콘솔과 파일에 기록합니다. 이전 줄을 덮어쓰지 않습니다.
+- GPU 결과는 별도의 JSON 줄로 뒤늦게 도착합니다.
+- 정상적인 프로젝트 작업 디렉터리(SimpleGame)에서 실행하면 저장 위치는:
+  C:\Users\hyunk\OneDrive\Desktop\겜소공\BaseProject_SE\SimpleGame\Logs
+- 실제 경로는 프로그램의 작업 디렉터리 아래 Logs입니다. exe의 위치 기준이 아닙니다.
+- 파일명: profile_<실행세션>_<0~7>.jsonl
+- 파일당 약 16MiB, 실행 세션당 8개 파일을 순환 보관합니다.
+  한 세션이 약 128MiB를 넘으면 그 세션의 가장 오래된 부분을 덮어씁니다.
+  이전 실행 세션은 자동 삭제하지 않으므로 장기적으로 폴더 용량을 관리해야 합니다.
+- 로그 쓰기는 별도 스레드에서 처리합니다. 대기 큐는 최대 512개 레코드입니다.
+  기록이 밀리면 게임 스레드를 파일/콘솔 출력 완료까지 기다리게 하지 않고 레코드를 버립니다.
+  짧은 큐 mutex 비용은 있으며, dropped_records_total로 누락을 확인할 수 있습니다.
+- 약 1초마다 flush하며 정상 종료 시 큐를 비웁니다.
+  강제 종료에서는 마지막 버퍼 내용이 유실될 수 있습니다.
+  종료 시에는 쓰기 스레드 합류를 기다리므로 느린 콘솔/디스크가 종료를 지연시킬 수 있습니다.
+- F3: Actor 종류별 Update/Render와 모델 제출의 상세 계측 켜기/끄기.
+- F4: 콘솔 출력 켜기/끄기. 파일 계측/기록은 유지합니다.
+- 실행 전 환경 변수: RPG_PROFILE_CONSOLE=0 / RPG_PROFILE_DETAIL=1
+- 게임은 이번 작업에서 실행하지 않았으므로 실제 측정 로그는 아직 생성하지 않았습니다.
+
+3. JSON 구조 및 의미
+- schema: 로그 형식 버전. 현재 1.
+- session: 실행 식별자. 다른 실행의 frame을 혼합하지 않습니다.
+- type=session: GPU/OpenGL/Debug·Release/타이머 지원 여부 등 실행 정보.
+- type=frame: 해당 프레임의 CPU/횟수/상태.
+- type=gpu: 이전에 제출한 프레임의 GPU 결과.
+- type=end: 정상 종료 요청 시점의 누락/오류/미회수 GPU 쿼리 상태.
+- frame: 누적 프레임 번호. 계속 증가하는 것이 정상입니다.
+- fps_1s: 약 1초간의 평균 FPS. 첫 표본이 준비되기 전에는 null입니다.
+- frame_interval_ms: 직전 프레임 로그 수집 시작부터 이번 수집 시작까지의 시간.
+  타이머/OS 대기와 이전 프레임 로깅 비용도 포함합니다. 첫 프레임은 null입니다.
+- includes_startup=true: 초기화 비용이 섞인 첫 프레임입니다. 정상 플레이 통계와 분리합니다.
+- cpu.<구간>.ms: 직전 프레임 기록 이후 끝난 해당 구간들의 합계 시간(ms).
+- cpu.<구간>.max_ms / calls: 가장 긴 호출 1회의 시간 / 호출 횟수.
+- CPU 시간은 하위 구간을 포함하는 inclusive wall time입니다.
+  render.cpu_total + scene.render + scene.sort 등을 더하면 중복 계산됩니다.
+- 여러 Update가 한 Render 전에 실행되면 CPU 항목은 해당 Update들의 합입니다.
+- counters: 프레임 구간별 누계. 프레임 로그를 만든 뒤 초기화됩니다.
+- gauges: 마지막 관측 상태. 다시 측정될 때까지 유지됩니다.
+  다른 씬에서 갱신하지 않는 map_seed/enemies 등의 값은 이전 씬의 값일 수 있습니다.
+- CPU/GPU는 session + frame으로 결합합니다. 줄 순서로 결합하면 안 됩니다.
+- GPU world_ms / post_ms / ui_ms: 월드, 후처리, UI timestamp 구간 시간(ms).
+  이는 GPU 타임라인 경과 시간이며 CPU 제출 지연에 따른 GPU idle도 섞일 수 있습니다.
+  GPU 사용률이나 순수 셰이더 실행 시간과 같지 않습니다.
+- 쿼리 풀 8개가 모두 밀리면 기다리지 않고 gpu_query_skipped를 기록합니다.
+  종료 직전 결과, 누락 레코드, 아직 도착하지 않은 결과를 0ms로 해석하지 않습니다.
+- GPU 결과에는 Swap/VSync 대기가 포함되지 않습니다.
+- end 레코드는 큐를 비우기 전의 관측치입니다. 마지막 기록 자체의 쓰기 실패 등은 반영되지 않을 수 있습니다.
+- 순환 보관으로 session/end 레코드가 없을 수도 있습니다.
+
+4. 주요 계측 항목
+CPU:
+  render.cpu_total, render.begin_frame, render.batch_flush, render.static_submit
+  render.post_submit, render.resize, render.framebuffer_create
+  present.swap: 버퍼 교환의 CPU 경과 시간. 드라이버/VSync 대기 가능.
+  scene.update, scene.collect_filter, scene.sort, scene.actor_submit, scene.prune
+  level1.UpdatePlayer, level1.UpdateEnemy, level1.UpdateSwing, level1.MovePlayer
+  level1.DrawHUD, level1.BuildMapActors, level1.NewMap
+  tutorial.Update, tutorial.Tick, tutorial.Render, tutorial.InitializeWorld
+  pathfinding.bfs, world.generate
+  text.submit, text.glyph_rasterize_upload
+  model_cache.initialize/load/save/build
+  shader.load_compile_link, shader.compile, resource.read_shader
+  input.key_down/up, simulation.timer
+  profiler.previous_record_ms: 직전 프레임 직렬화/상태 샘플링/큐 삽입 비용
+  F3 상세 모드: actor.update.<name>, actor.render.<name>, model_cache.draw_submit
+  같은 name의 Actor들은 합산됩니다. 개별 Actor ID별 기록은 아닙니다.
+
+횟수/작업량:
+  draw_calls, static_draw_calls, primitive_requests, glyph_requests
+  world_draw_calls, post_draw_calls, ui_draw_calls: 패스별 실제 draw call
+  dynamic_instances, static_instances, dynamic_upload_bytes, static_upload_bytes
+  render_candidates, actors_culled, terrain_chunks_culled
+  batch_state_submissions, flush_capacity, flush_texture_change
+  collision_line_tests, collision_walkable_tests
+  pathfinding_requests, pathfinding_visited_cells
+  model_draw_requests, glyph_cache_hits/misses, glyph_upload_bytes, glyph_errors
+  glyph_atlas_capacity_exceeded, simulation_dt_clamped, gpu_query_skipped
+
+상태/메모리:
+  scene_actor_count, enemies, drops, map_seed, map_open_cells
+  static_batches, static_instance_gpu_bytes, dynamic_queue_capacity_bytes
+  glyph_cache_entries, atlas_pages, atlas_gpu_bytes, framebuffer_gpu_bytes
+  process_working_set_bytes, process_private_bytes: 약 1초마다 OS에서 수집
+  process_cpu_ms_total, process_cpu_percent_one_core: 프로세스 전체 CPU 시간/점유율
+  CPU 점유율 100은 논리 코어 하나를 모두 사용하는 양이며 100을 넘을 수 있습니다.
+  GPU 버퍼/텍스처 바이트는 프로그램이 할당한 payload 추정치이지 드라이버 전체 VRAM 사용량이 아닙니다.
+  logger_queue_records, dropped_records_total, file_errors_total
+  writer_wall_us_total: 쓰기 스레드의 누적 처리 경과 시간. 출력 대기도 포함하며 CPU 사용 시간과 다릅니다.
+  F3 상세 모드의 opengl_error_last/opengl_errors: 프레임당 glGetError 한 번.
+  OpenGL 디버그 콜백이나 모든 오류 원인 추적을 대체하지 않습니다.
+
+5. 반복 측정 절차
+- 같은 빌드 종류(성능 비교는 Release 권장), 해상도, 씬, 맵, 이동/전투 구간을 비교합니다.
+- 초기화/첫 글꼴 생성/맵 재생성 시점과 일반 플레이 구간을 분리합니다.
+- 기본 모드에서 정지/이동/다수 몬스터 전투/인벤토리 각각 충분한 프레임을 기록합니다.
+- F3로 상세 계측 구간을 별도 수집합니다. 기본 모드와 섞어서 평균내지 않습니다.
+- F4로 콘솔을 끈 구간도 수집해 콘솔 비용과 누락 여부를 비교합니다.
+- 평균 FPS만 보지 말고 frame_interval_ms의 p50/p95/p99 및 최악 프레임을 봅니다.
+- 기존 GLUT 16ms 타이머는 유지했습니다. 타이머 스케줄링과 VSync 영향 때문에
+  draw call 감소율이 그대로 FPS 증가율이 되지는 않습니다.
+- 정상 종료 후 해당 세션의 jsonl 파일 전부와 이 안내를 AI에게 제공합니다.
+  파일 번호 순서가 시간 순서라는 가정을 하지 않습니다.
+
+AI 분석 요청 예:
+  "schema 1 프로파일 로그를 session/frame으로 결합해 씬별·상세모드별로 분석해줘.
+   초기화와 맵 재생성 스파이크를 일반 플레이와 분리하고 프레임 시간 p50/p95/p99,
+   실제 draw call, CPU 상위 구간, GPU 패스 시간을 비교해줘.
+   누락과 GPU 미수집은 0으로 채우지 말고, inclusive CPU 시간은 중복 합산하지 마.
+   CPU 제출/AI·경로 탐색/GPU/Swap·타이머/로깅 중 병목 후보를 근거와 함께 제시해줘.
+   측정하지 않은 원인은 확정하지 말고 다음에 추가할 계측도 제안해줘."
+
+6. 앞으로 계측 추가하기
+- 현재의 핵심 경로는 계측했지만 아직 존재하지 않는 기능이나 모든 병목을 자동 탐지하는 것은 아닙니다.
+- 메인 스레드 함수/블록에 #include "Profiler.h"와 PROFILE_SCOPE("system.operation")을 추가합니다.
+- 횟수는 Profiler::Get().Count("metric_name", amount)로 기록합니다.
+- 상태는 Profiler::Get().Gauge("metric_name", value)로 기록합니다.
+- 범위 이름은 고정된 영어 키를 권장합니다. 단위를 _ms/_bytes 등의 접미사로 명시합니다.
+- ProfileScope에 전달한 이름 문자열은 해당 scope의 수명 동안 유효해야 합니다.
+- Profiler의 집계 API는 메인 스레드용입니다. 이후 작업 스레드를 추가하면
+  스레드별 집계 후 메인 스레드로 병합하는 설계가 필요합니다.
+- 개별 malloc/free, 하드웨어 캐시 미스, 모든 드라이버 내부 대기/셰이더 instruction은 계측하지 않습니다.
+  필요 시 해당 구간의 추가 계측이나 외부 CPU/GPU 프로파일러로 보완합니다.
+
+7. 화면 확인 시 체크할 것
+- F1/F2 전환, 이동, 나무 앞뒤 가림/반투명, 칼 휘두르기, HP/MP 및 한글 표시.
+- 물결/불꽃/등불 후처리, 창 크기 변경, R 맵 재생성, 오래 플레이한 후 종료.
+- 타원/마름모는 기존 삼각형 메시 대신 fragment shader로 외곽선을 계산합니다.
+  외곽 안티앨리어싱과 글꼴 rasterize 방식 변경으로 픽셀 단위 결과가 조금 달라질 수 있습니다.
+- 도형의 사각형 영역에서 fragment shader를 실행하므로 GPU overdraw 비용은 남습니다.
+  draw call은 감소해도 GPU 비용이 늘 수 있는 구간은 GPU 측정값으로 확인해야 합니다.
+- 폰트 아틀라스는 실행 중 캐시입니다. 디스크 모델 캐시와는 별개이며 다음 실행 때 새로 만듭니다.
+- 실제 개선 FPS와 실제 draw_calls는 사용자의 빌드/실행 로그로 확인해야 합니다.

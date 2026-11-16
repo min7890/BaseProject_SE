@@ -30,6 +30,24 @@
     <ClInclude Include="Renderer.h">
       <Filter>헤더 파일</Filter>
     </ClInclude>
+    <ClInclude Include="Profiler.h">
+      <Filter>헤더 파일</Filter>
+    </ClInclude>
+    <ClInclude Include="WorldMonitor.h">
+      <Filter>헤더 파일</Filter>
+    </ClInclude>
+    <ClInclude Include="VillageSociety.h">
+      <Filter>헤더 파일</Filter>
+    </ClInclude>
+    <ClInclude Include="PlayerState.h">
+      <Filter>헤더 파일</Filter>
+    </ClInclude>
+    <ClInclude Include="SwordCombat.h"><Filter>헤더 파일</Filter></ClInclude>
+    <ClInclude Include="BuildIdentity.h"><Filter>헤더 파일</Filter></ClInclude>
+    <ClInclude Include="WorldLayout.h"><Filter>헤더 파일</Filter></ClInclude>
+    <ClInclude Include="WorldCollision.h"><Filter>헤더 파일</Filter></ClInclude>
+    <ClInclude Include="VillageStatistics.h"><Filter>헤더 파일</Filter></ClInclude>
+    <ClInclude Include="WildernessPopulation.h"><Filter>헤더 파일</Filter></ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="stdafx.cpp">
@@ -41,6 +59,16 @@
     <ClCompile Include="Renderer.cpp">
       <Filter>소스 파일</Filter>
     </ClCompile>
+    <ClCompile Include="Profiler.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="WorldMonitor.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="VillageSociety.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="WildernessPopulation.cpp"><Filter>소스 파일</Filter></ClCompile>
   </ItemGroup>
   <ItemGroup>
 	<None Include="Shaders\PostProcess.fs">
@@ -52,8 +80,42 @@
     <None Include="Shaders\SolidRect.fs">
       <Filter>소스 파일\Shaders</Filter>
     </None>
+    <None Include="Shaders\Batch.fs">
+      <Filter>소스 파일\Shaders</Filter>
+    </None>
+    <None Include="Shaders\Batch.vs">
+      <Filter>소스 파일\Shaders</Filter>
+    </None>
+    <None Include="Monitor\index.html"><Filter>리소스 파일</Filter></None>
+    <None Include="Monitor\style.css"><Filter>리소스 파일</Filter></None>
+    <None Include="Monitor\model.js"><Filter>리소스 파일</Filter></None>
+    <None Include="Monitor\app.js"><Filter>리소스 파일</Filter></None>
+    <None Include="Monitor\model.test.cjs"><Filter>리소스 파일</Filter></None>
+    <None Include="Monitor\OpenMonitor.ps1"><Filter>리소스 파일</Filter></None>
     <None Include="Shaders\SolidRect.vs">
       <Filter>소스 파일\Shaders</Filter>
     </None>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Actor.h"><Filter>헤더 파일</Filter></ClInclude>
+    <ClCompile Include="Actor.cpp"><Filter>소스 파일</Filter></ClCompile>
+    <ClInclude Include="SceneGraph.h"><Filter>헤더 파일</Filter></ClInclude>
+    <ClCompile Include="SceneGraph.cpp"><Filter>소스 파일</Filter></ClCompile>
+    <ClInclude Include="TutorialScene.h"><Filter>헤더 파일</Filter></ClInclude>
+    <ClCompile Include="TutorialScene.cpp"><Filter>소스 파일</Filter></ClCompile>
+    <ClInclude Include="TutorialActors.h"><Filter>헤더 파일</Filter></ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="LevelOne.h"><Filter>헤더 파일</Filter></ClInclude>
+    <ClCompile Include="LevelOne.cpp"><Filter>소스 파일</Filter></ClCompile>
+    <ClInclude Include="LevelWorld.h"><Filter>헤더 파일</Filter></ClInclude>
+    <ClCompile Include="LevelWorld.cpp"><Filter>소스 파일</Filter></ClCompile>
+    <ClInclude Include="ModelCache.h"><Filter>헤더 파일</Filter></ClInclude>
+    <ClCompile Include="ModelCache.cpp"><Filter>소스 파일</Filter></ClCompile>
+    <ClInclude Include="LevelActors.h"><Filter>헤더 파일</Filter></ClInclude>
+    <ClInclude Include="ActorCollection.h"><Filter>헤더 파일</Filter></ClInclude>
+    <None Include="Shaders\LevelEffect.vs"><Filter>소스 파일\Shaders</Filter></None>
+    <None Include="Shaders\LevelEffect.fs"><Filter>소스 파일\Shaders</Filter></None>
+    <None Include="Cache\level_one_models_v1.txt" />
   </ItemGroup>
 </Project>
