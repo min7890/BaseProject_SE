@@ -25,13 +25,15 @@ void WildernessPopulation::Configure(std::function<bool(Vec2)> walkable,
                                      std::function<bool(Vec2)> visible,
                                      std::function<void(const Monster&)> draw,
                                      std::function<void(int, Vec2)> damagePlayer,
-                                     std::function<bool()> playerPresent)
+                                     std::function<bool()> playerPresent,
+                                     ActorCollection<Npc>& residents)
 {
     m_Walkable = std::move(walkable);
     m_Visible = std::move(visible);
     m_Draw = std::move(draw);
     m_DamagePlayer = std::move(damagePlayer);
     m_PlayerPresent = std::move(playerPresent);
+    m_Residents = &residents;
 }
 
 bool WildernessPopulation::InSafeVillage(Vec2 point) const
@@ -138,20 +140,46 @@ void WildernessPopulation::Update(RoamingMonster& monster, float dt)
         monster.health = monster.maxHealth;
         monster.alive = true;
         monster.chasing = false;
+        monster.attackCooldown = 0;
         monster.ResetHitReaction();
         ++m_Respawns;
         Profiler::Get().Gauge("wilderness.respawns", m_Respawns);
         return;
     }
+    monster.attackCooldown = (std::max)(0.0f, monster.attackCooldown - dt);
     if (monster.IsKnockedBack())
         return;
     const Vec2 position = monster.GetWorldPosition();
     const Vec2 player = m_Player.GetWorldPosition();
-    monster.chasing = m_PlayerPresent() && !InSafeVillage(player) &&
-                      Distance(position, player) < 8 && Distance(position, monster.home) < 14;
+    Npc* victim = nullptr;
+    bool targetPlayer = false;
+    Vec2 target = player;
+    float nearest = 8.0f;
+    if (Distance(position, monster.home) < 14)
+    {
+        if (m_PlayerPresent() && !InSafeVillage(player) && Distance(position, player) < nearest)
+        {
+            nearest = Distance(position, player);
+            targetPlayer = true;
+        }
+        if (m_Residents)
+            for (size_t i = 0; i < m_Residents->size(); ++i)
+            {
+                Npc& npc = (*m_Residents)[i];
+                const Vec2 point = npc.GetWorldPosition();
+                const float distance = Distance(position, point);
+                if (!npc.IsActive() || npc.health <= 0 || InSafeVillage(point) || distance >= nearest)
+                    continue;
+                nearest = distance;
+                victim = &npc;
+                target = point;
+                targetPlayer = false;
+            }
+    }
+    monster.chasing = targetPlayer || victim != nullptr;
     monster.thinkTime -= dt;
     if (monster.chasing)
-        monster.target = player;
+        monster.target = target;
     else if (monster.thinkTime <= 0 || Distance(position, monster.target) < 0.3f)
     {
         const float angle = float(m_Random() % 6283) * 0.001f;
@@ -177,8 +205,27 @@ void WildernessPopulation::Update(RoamingMonster& monster, float dt)
         if (Distance(position, monster.GetWorldPosition()) < step * 0.1f)
             monster.thinkTime = 0;
     }
-    if (monster.chasing && Distance(monster.GetWorldPosition(), player) < 0.8f)
-        m_DamagePlayer(16, monster.GetWorldPosition());
+    const Vec2 source = monster.GetWorldPosition();
+    if (monster.chasing && monster.attackCooldown <= 0 && Distance(source, target) < 0.8f &&
+        SwordCombat::ClearLine(source, target, m_Walkable))
+    {
+        monster.attackCooldown = 0.7f;
+        if (targetPlayer)
+            m_DamagePlayer(16, source);
+        else if (victim)
+        {
+            victim->health = (std::max)(0, victim->health - (std::max)(1, 16 - victim->defense));
+            victim->panicTime = victim->personality == 1 ? 18.0f : 12.0f;
+            victim->BeginHitReaction(source);
+            if (victim->health == 0)
+            {
+                victim->wander.moving = false;
+                victim->ResetHitReaction();
+                victim->SetActive(false);
+                victim->SetVisible(false);
+            }
+        }
+    }
 }
 
 void WildernessPopulation::Attack(Vec2 origin,

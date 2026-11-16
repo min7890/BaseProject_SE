@@ -16,6 +16,7 @@ struct RoamingMonster : Monster
     Vec2 target;
     float respawn = 0;
     float thinkTime = 0;
+    float attackCooldown = 0;
     int maxHealth = 70;
     bool chasing = false;
 };
@@ -28,7 +29,8 @@ class WildernessPopulation
                    std::function<bool(Vec2)> visible,
                    std::function<void(const Monster&)> draw,
                    std::function<void(int, Vec2)> damagePlayer,
-                   std::function<bool()> playerPresent);
+                   std::function<bool()> playerPresent,
+                   ActorCollection<Npc>& residents);
     void Reset();
     void UpdateBackground(float dt);
     void Attack(Vec2 origin,
@@ -45,6 +47,7 @@ class WildernessPopulation
     bool InSafeVillage(Vec2 position) const;
     SceneGraph& m_Scene;
     Actor& m_Player;
+    ActorCollection<Npc>* m_Residents = nullptr;
     ActorCollection<RoamingMonster> m_Monsters;
     std::function<bool(Vec2)> m_Walkable;
     std::function<bool(Vec2)> m_Visible;
