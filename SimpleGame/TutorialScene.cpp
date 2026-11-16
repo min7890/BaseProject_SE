@@ -1298,7 +1298,8 @@ void ConfigureActors()
         []()
         {
             return g_PlayerInTutorial;
-        });
+        },
+        g_Npcs);
 
     Actor& lake = g_LakeActor;
     lake.name = "LakeRipples";
