@@ -960,22 +960,21 @@ void DrawGroundTile(const Vec2& world)
     else
         g_Renderer->DrawResource(isVillage                     ? "Terrain_Gravel_PBR_Tile"
                                  : RoadDistance(world) < 1.85f ? "Terrain_DampEarth_PBR_Tile"
-                                                               : "Terrain_Moss_PBR_Tile",
+                                                               : "Outdoor_Ground_DirtMoss_12x8m",
                                  screen.x,
                                  screen.y,
-                                 0.58f);
+                                 isVillage || RoadDistance(world) < 1.85f ? 0.58f : 0.12f);
 }
 
 void DrawGrassDetail(const Vec2& world)
 {
     const Vec2 p = Project(world);
-    if (!IsVisible(p) || RoadDistance(world) < 1.85f)
+    if (!IsVisible(p) || RoadDistance(world) < 2.0f)
         return;
-    const unsigned seed = unsigned(int(world.x) * 73856093u) ^ unsigned(int(world.y) * 19349663u);
-    for (int i = 0; i < 3; ++i)
-        g_Renderer->DrawSolidRect(p.x + float((seed >> (i * 5)) % 35) - 17,
-                                 p.y + float((seed >> (i * 3)) % 13) - 6,
-                                 0, 2, float(4 + seed % 5), 0.26f, 0.37f, 0.13f, 0.85f);
+    const unsigned seed = unsigned(int(world.x) * 73856093u) ^
+                          unsigned(int(world.y) * 19349663u);
+    if (seed % 5 == 0)
+        g_Renderer->DrawResource("Grass_Tuft_Outdoor", p.x, p.y, 0.65f);
 }
 void DrawLakeEffects(const Vec2& position)
 {
@@ -1085,7 +1084,7 @@ void DrawLantern(const Vec2& position)
     const Vec2 p = Project(position);
     if (!IsVisible(p))
         return;
-    g_Renderer->DrawSolidRect(p.x - 4, p.y, 0, 8, 65, 0.23f, 0.15f, 0.08f, 1);
+    g_Renderer->DrawResource("Streetlamp_TimberPost", p.x, p.y, 1.0f);
     g_Renderer->DrawResource("Lantern_Warm", p.x, p.y + 55, 1.2f);
     g_Renderer->DrawEffect(p.x, p.y + 67, 13, 21, 1, g_GameTime);
 }
@@ -1327,16 +1326,14 @@ void ConfigureActors()
         {
             Actor& rail = g_Scene.Create<Actor>(g_Scene.Root(), a);
             rail.name = "VillageFence";
-            rail.onRender = [b](const Actor& actor, Renderer& renderer)
+            rail.onRender = [a, b](const Actor& actor, Renderer& renderer)
             {
                 const Vec2 p = Project(actor.GetWorldPosition());
-                const Vec2 q = Project(b);
+
                 if (!IsVisible(p, 180))
                     return;
-                renderer.DrawSolidRect(p.x - 3, p.y, 0, 6, 27, 0.34f, 0.23f, 0.12f, 1);
-                const float points[] = {p.x, p.y + 15, q.x, q.y + 15,
-                                        q.x, q.y + 20, p.x, p.y + 20};
-                renderer.DrawQuad(points, 0.40f, 0.29f, 0.16f, 1);
+                renderer.DrawResource("Fence_Straight_2m", p.x, p.y, 0.5f,
+                                      0, 0, 1, a.x == b.x ? 1.570796f : 0);
             };
         };
         for (int t = -17; t < 17; ++t)
@@ -1381,19 +1378,15 @@ void ConfigureActors()
                 Actor& crop = g_Scene.Create<Actor>(
                     g_Scene.Root(), Vec2(village.center.x + x, village.center.y + y));
                 crop.name = "FarmCrop";
-                crop.onRender = [](const Actor& actor, Renderer& renderer)
+                crop.onRender = [x](const Actor& actor, Renderer& renderer)
                 {
                     const Vec2 p = Project(actor.GetWorldPosition());
                     if (!IsVisible(p))
                         return;
-                    renderer.DrawDiamond(p.x, p.y, 0, 54, 28, 0.24f, 0.14f, 0.07f, 1);
-                    for (int stem = -1; stem <= 1; ++stem)
-                    {
-                        renderer.DrawSolidRect(p.x + stem * 12, p.y, 0, 3, 17,
-                                               0.35f, 0.48f, 0.13f, 1);
-                        renderer.DrawCircle(p.x + stem * 12, p.y + 17, 0, 7, 10,
-                                            0.70f, 0.59f, 0.22f, 1);
-                    }
+                    const char* model = x < -6 ? "Farm_Cabbage_2x3m"
+                                      : x < -4 ? "Farm_Empty_2x3m"
+                                               : "Farm_Carrot_2x3m";
+                    renderer.DrawResource(model, p.x, p.y, 0.45f);
                 };
             }
     }
