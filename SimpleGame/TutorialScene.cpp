@@ -1084,8 +1084,8 @@ void DrawLantern(const Vec2& position)
     const Vec2 p = Project(position);
     if (!IsVisible(p))
         return;
-    g_Renderer->DrawResource("Streetlamp_TimberPost", p.x, p.y, 1.0f);
-    g_Renderer->DrawResource("Lantern_Warm", p.x, p.y + 55, 1.2f);
+    g_Renderer->DrawResource("Streetlamp_Complete", p.x, p.y, 1.0f);
+
     g_Renderer->DrawEffect(p.x, p.y + 67, 13, 21, 1, g_GameTime);
 }
 

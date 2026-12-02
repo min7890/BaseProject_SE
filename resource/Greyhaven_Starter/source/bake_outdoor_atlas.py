@@ -12,14 +12,14 @@ lines = (out / "world.atlas").read_text().splitlines()
 old = [tuple(line.split()) for line in lines[1:] if not line.startswith(("Farm_", "Fence_Straight_", "Grass_Tuft_Outdoor", "Outdoor_Ground_", "Streetlamp_"))]
 names = ["Farm_Cabbage_2x3m", "Farm_Carrot_2x3m", "Farm_Empty_2x3m",
          "Fence_Straight_2m", "Grass_Tuft_Outdoor", "Outdoor_Ground_DirtMoss_12x8m",
-         "Streetlamp_TimberPost"]
+         "Streetlamp_TimberPost", "Streetlamp_Complete"]
 if any(row[0] in names for row in old):
     raise RuntimeError("Outdoor assets already baked. Restore the original atlas before rebaking.")
 namespace["atlas"] = bytearray((out / "world.rgba").read_bytes()[12:])
 namespace["records"] = old
 def load_outdoor(name):
     bpy.ops.import_scene.gltf(filepath=str(out.parent / "Greyhaven_Outdoor.glb"))
-    selected = bpy.data.objects.get(name)
+    selected = bpy.data.objects.get("Streetlamp_TimberPost" if name == "Streetlamp_Complete" else name)
     if selected is None:
         raise RuntimeError("Missing outdoor object " + name)
     # GLB nodes contain their own mesh geometry. Remove showroom placement.
@@ -27,6 +27,28 @@ def load_outdoor(name):
         if obj != selected:
             bpy.data.objects.remove(obj, do_unlink=True)
     selected.location = Vector((0, 0, 0))
+    bpy.context.view_layer.update()
+    if name == "Streetlamp_Complete":
+        points = [selected.matrix_world @ Vector(c) for c in selected.bound_box]
+        low = Vector([min(p[i] for p in points) for i in range(3)])
+        high = Vector([max(p[i] for p in points) for i in range(3)])
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=str(out.parent / "exports" / "Lantern_Warm.glb"))
+        lamps = [o for o in bpy.data.objects if o not in before and o.type == "MESH"]
+        bpy.context.view_layer.update()
+        lamp_points = [o.matrix_world @ Vector(c) for o in lamps for c in o.bound_box]
+        lamp_low = Vector([min(p[i] for p in lamp_points) for i in range(3)])
+        lamp_high = Vector([max(p[i] for p in lamp_points) for i in range(3)])
+        # Hang below the horizontal arm, toward its free end.
+        target = Vector((low.x + (high.x - low.x) * 0.2,
+                         (low.y + high.y) * 0.5,
+                         high.z - 0.22))
+        offset = target - Vector(((lamp_low.x + lamp_high.x) * 0.5,
+                                  (lamp_low.y + lamp_high.y) * 0.5, lamp_high.z))
+        for obj in lamps:
+            matrix = obj.matrix_world.copy()
+            matrix.translation += offset
+            obj.matrix_world = matrix
     return [selected]
 original_setup = namespace["setup"]
 def setup_textured():
