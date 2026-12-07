@@ -18,6 +18,7 @@ struct RoamingMonster : Monster
     float thinkTime = 0;
     float attackCooldown = 0;
     int maxHealth = 70;
+    bool threateningResident = false;
     bool chasing = false;
 };
 
@@ -31,6 +32,7 @@ class WildernessPopulation
                    std::function<void(int, Vec2)> damagePlayer,
                    std::function<bool()> playerPresent,
                    ActorCollection<Npc>& residents);
+    ActorCollection<RoamingMonster>& Monsters() { return m_Monsters; }
     void Reset();
     void UpdateBackground(float dt);
     void Attack(Vec2 origin,

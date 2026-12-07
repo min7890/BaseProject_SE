@@ -38,6 +38,7 @@ class VillageSociety
     bool BuildNavigationStep();
     float NavigationProgress() const;
     void Update(float dt, ActorCollection<Npc>& residents);
+    bool MoveTo(Npc& npc, Vec2 target, float dt);
     void UpdateResident(Npc& npc, float dt);
     void RecordAssault(Npc& victim, ActorCollection<Npc>& residents);
     void Announce(const std::string& key,
@@ -54,7 +55,7 @@ class VillageSociety
   private:
     bool SegmentClear(Vec2 a, Vec2 b) const;
     void PlanRoute(Npc& npc, Vec2 target);
-    bool MoveTo(Npc& npc, Vec2 target, float dt);
+
     void Learn(Npc& npc, int rumor, int learnedAt);
     bool SetMeeting(Npc& npc, bool value);
     Vec2 MeetingPoint(const Npc& npc, int village) const;

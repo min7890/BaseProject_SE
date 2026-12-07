@@ -24,6 +24,12 @@ struct Npc : Actor
     {
     }
 
+    Vec2 intrusionSite;
+    float reportTime = 0;
+    float witnessCooldown = 0;
+    int reportVillage = -1;
+    Actor::Id defenseTarget = 0;
+    float combatCooldown = 0;
     float modelDirection = 0;
     float r, g, b;
     std::wstring displayName;

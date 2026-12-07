@@ -761,10 +761,84 @@ bool NpcStepClear(const Vec2& p, Actor::Id self)
     return true;
 }
 
+bool ReportIntrusion(Npc& npc, float dt)
+{
+    npc.witnessCooldown = (std::max)(0.0f, npc.witnessCooldown - dt);
+    const Vec2 position = npc.GetWorldPosition();
+    if (npc.reportTime <= 0 && npc.witnessCooldown <= 0)
+    {
+        npc.witnessCooldown = 1;
+        auto observe = [&](const auto& beast)
+        {
+            const Vec2 site = beast.GetWorldPosition();
+            if (!beast.alive || !beast.IsActive() || Distance(position, site) > 7)
+                return false;
+            for (int v = 0; v < WorldLayout::VillageCount; ++v)
+            {
+                const Vec2 center = WorldLayout::Center(v);
+                if (std::fabs(site.x - center.x) > 17 || std::fabs(site.y - center.y) > 17)
+                    continue;
+                if (!SwordCombat::ClearLine(position, site, IsWalkable))
+                    return false;
+                npc.reportVillage = v;
+                npc.intrusionSite = site;
+                npc.reportTime = 45;
+                npc.route.clear();
+                npc.routeRetry = 0;
+                return true;
+            }
+            return false;
+        };
+        for (const Animal& animal : g_Animals)
+            if (animal.kind != Animal::DEER && observe(animal))
+                break;
+        if (npc.reportTime <= 0)
+            for (const auto& monster : g_Wilderness.Monsters())
+                if (observe(monster))
+                    break;
+    }
+    if (npc.reportTime <= 0)
+        return false;
+    Npc* guard = nullptr;
+    float nearest = 1e6f;
+    for (size_t i = 0; i < g_Npcs.size(); ++i)
+    {
+        Npc& candidate = g_Npcs[i];
+        const float distance = Distance(position, candidate.GetWorldPosition());
+        if (candidate.occupation == 0 && candidate.village == npc.reportVillage &&
+            candidate.IsActive() && candidate.health > 0 && distance < nearest)
+        {
+            nearest = distance;
+            guard = &candidate;
+        }
+    }
+    if (!guard)
+        return false;
+    npc.activity = L"짐승 침입을 알리러 가는 중";
+    if (nearest > 3 || !SwordCombat::ClearLine(position, guard->GetWorldPosition(), IsWalkable))
+    {
+        if (!npc.route.empty() && Distance(npc.route.back(), guard->GetWorldPosition()) > 3)
+            npc.route.clear();
+        g_Society.MoveTo(npc, guard->GetWorldPosition(), dt * 1.5f);
+        return true;
+    }
+    guard->intrusionSite = npc.intrusionSite;
+    guard->reportTime = 45;
+    g_Society.Announce("intrusion_" + std::to_string(npc.reportVillage),
+                       L"주민이 울타리 안에서 짐승을 목격해 경비병에게 알렸다.",
+                       npc.reportVillage, g_Npcs);
+    npc.reportTime = 0;
+    npc.witnessCooldown = 15;
+    npc.route.clear();
+    return true;
+}
+
 void UpdateNpc(Npc& npc, float dt)
 {
     if (!npc.IsActive())
         return;
+
+    npc.combatCooldown = (std::max)(0.0f, npc.combatCooldown - dt);
     NpcWander& state = npc.wander;
     npc.panicTime = (std::max)(0.0f, npc.panicTime - dt);
     if (npc.IsKnockedBack())
@@ -774,6 +848,109 @@ void UpdateNpc(Npc& npc, float dt)
     }
     const Vec2 position = npc.GetWorldPosition();
     const Vec2 player = g_PlayerActor.GetWorldPosition();
+    npc.reportTime = (std::max)(0.0f, npc.reportTime - dt);
+    // Hold position to counterattack while the wilderness combat update resolves hits.
+    if (npc.occupation == 7 && npc.reportTime > 0)
+    {
+        for (const RoamingMonster& monster : g_Wilderness.Monsters())
+        {
+            const Vec2 enemy = monster.GetWorldPosition();
+            if (!monster.alive || Distance(position, enemy) > 1.8f ||
+                !SwordCombat::ClearLine(position, enemy, IsWalkable))
+                continue;
+            npc.activity = L"습격 대응 · 반격";
+            npc.wander.moving = false;
+            return;
+        }
+    }
+    if (npc.occupation != 0 && ReportIntrusion(npc, dt))
+        return;
+    if (npc.occupation == 0)
+    {
+        Actor* target = nullptr;
+        int* health = nullptr;
+        bool* alive = nullptr;
+        RoamingMonster* roaming = nullptr;
+        int bestPriority = 4;
+        float bestDistance = 1e6f;
+        const Vec2 center = WorldLayout::Center(npc.village);
+        auto consider = [&](auto& beast, bool attackingResident, RoamingMonster* wild)
+        {
+            if (!beast.alive || !beast.IsActive())
+                return;
+            const Vec2 p = beast.GetWorldPosition();
+            const float distance = Distance(position, p);
+            if ((std::max)(std::fabs(center.x - p.x), std::fabs(center.y - p.y)) >
+                    WorldLayout::VillageRadius + (attackingResident ? 25 : 3) &&
+                (npc.reportTime <= 0 || Distance(npc.intrusionSite, p) > 9))
+                return;
+            const bool inside = std::fabs(p.x - center.x) <= WorldLayout::VillageRadius &&
+                                std::fabs(p.y - center.y) <= WorldLayout::VillageRadius;
+            if (!inside && !attackingResident && distance > 9)
+                return;
+            const bool pursuing = npc.defenseTarget == beast.GetId();
+            const int priority = inside ? (pursuing ? 0 : 1) : (attackingResident ? 2 : 3);
+            if (priority > bestPriority || (priority == bestPriority && distance >= bestDistance))
+                return;
+            bestPriority = priority;
+            bestDistance = distance;
+            target = &beast;
+            health = &beast.health;
+            alive = &beast.alive;
+            roaming = wild;
+        };
+        auto& monsters = g_Wilderness.Monsters();
+        for (size_t i = 0; i < monsters.size(); ++i)
+            consider(monsters[i], monsters[i].threateningResident, &monsters[i]);
+        for (size_t i = 0; i < g_Animals.size(); ++i)
+            if (g_Animals[i].kind != Animal::DEER)
+                consider(g_Animals[i], false, nullptr);
+        for (size_t i = 0; i < g_Monsters.size(); ++i)
+            consider(g_Monsters[i], false, nullptr);
+        const Actor::Id nextTarget = target ? target->GetId() : 0;
+        if (npc.defenseTarget != nextTarget)
+        {
+            npc.defenseTarget = nextTarget;
+            npc.route.clear();
+            npc.routeIndex = 0;
+            npc.routeRetry = 0;
+        }
+        if (!target && npc.reportTime > 0)
+        {
+            npc.activity = L"주민 제보 · 침입 현장 출동";
+            if (!npc.route.empty() && Distance(npc.route.back(), npc.intrusionSite) > 2)
+                npc.route.clear();
+            if (g_Society.MoveTo(npc, npc.intrusionSite, dt * 2))
+                npc.reportTime = 0;
+            return;
+        }
+        if (target)
+        {
+            npc.activity = L"마을 방어 · 주민 구호";
+            const Vec2 p = target->GetWorldPosition();
+            if (Distance(position, p) > 1.8f || !SwordCombat::ClearLine(position, p, IsWalkable))
+            {
+                if (!npc.route.empty() && Distance(npc.route.back(), p) > 3)
+                    npc.route.clear();
+                g_Society.MoveTo(npc, p, dt * 2);
+            }
+            else if (npc.combatCooldown <= 0)
+            {
+                npc.combatCooldown = 0.9f;
+                *health = (std::max)(0, *health - npc.attackPower);
+                target->BeginHitReaction(position);
+                if (*health == 0)
+                {
+                    *alive = false;
+                    if (roaming)
+                        roaming->respawn = 2;
+                    ++npc.cargo;
+                    Profiler::Get().Count("society.guard_defense_kills");
+                }
+            }
+            return;
+        }
+    }
     if (npc.panicTime > 0 || (g_PlayerInTutorial && g_Society.villages[npc.village].chaos >= 30 &&
                               Distance(position, player) < 5.0f))
     {
@@ -1578,6 +1755,37 @@ void ConfigureActors()
         0.84f);
 
     Actor& veil = g_Scene.Create<Actor>(g_Scene.Root());
+    Actor& minimap = g_Scene.Create<Actor>(g_Scene.Root());
+    minimap.name = "WorldMinimap";
+    minimap.SetLayer(ActorLayer::UI);
+    minimap.onRender = [](const Actor&, Renderer& renderer)
+    {
+        const float size = 174.0f;
+        const float left = g_WindowWidth * 0.5f - size - 16;
+        const float bottom = g_WindowHeight * 0.5f - size - 85;
+        renderer.DrawSolidRect(left - 5, bottom - 5, 0, size + 10, size + 10,
+                               0.025f, 0.04f, 0.035f, 0.94f);
+        auto point = [left, bottom, size](Vec2 world)
+        {
+            return Vec2(left + (world.x - WorldLayout::MinX) / WorldLayout::Width * size,
+                        bottom + (world.y - WorldLayout::MinY) / WorldLayout::Height * size);
+        };
+        for (const VillageState& village : g_Society.villages)
+        {
+            const Vec2 p = point(village.center);
+            renderer.DrawCircle(p.x, p.y, 0, 17, 17, 0.45f, 0.58f, 0.30f, 0.7f);
+        }
+        for (const Npc& npc : g_Npcs)
+        {
+            if (!npc.IsActive() || npc.health <= 0)
+                continue;
+            const Vec2 p = point(npc.GetWorldPosition());
+            renderer.DrawCircle(p.x, p.y, 0, 3, 3, 0.90f, 0.78f, 0.36f, 1);
+        }
+        const Vec2 player = point(g_PlayerActor.GetWorldPosition());
+        renderer.DrawCircle(player.x, player.y, 0, 7, 7, 0.30f, 0.85f, 1, 1);
+        DrawGameText(left, bottom - 23, L"세계 지도 · 파랑 나 / 노랑 주민", 0.9f, 0.9f, 0.8f);
+    };
     veil.name = "Atmosphere";
     veil.SetLayer(ActorLayer::Overlay);
     veil.onRender = [](const Actor&, Renderer& renderer)
@@ -1755,37 +1963,6 @@ MonitorScene CaptureMonitor()
                                                     npc.displayName,
                                                     "npc",
                                                     npc.health <= 0       ? L"사망"
-    Actor& minimap = g_Scene.Create<Actor>(g_Scene.Root());
-    minimap.name = "WorldMinimap";
-    minimap.SetLayer(ActorLayer::UI);
-    minimap.onRender = [](const Actor&, Renderer& renderer)
-    {
-        const float size = 174.0f;
-        const float left = g_WindowWidth * 0.5f - size - 16;
-        const float bottom = g_WindowHeight * 0.5f - size - 85;
-        renderer.DrawSolidRect(left - 5, bottom - 5, 0, size + 10, size + 10,
-                               0.025f, 0.04f, 0.035f, 0.94f);
-        auto point = [left, bottom, size](Vec2 world)
-        {
-            return Vec2(left + (world.x - WorldLayout::MinX) / WorldLayout::Width * size,
-                        bottom + (world.y - WorldLayout::MinY) / WorldLayout::Height * size);
-        };
-        for (const VillageState& village : g_Society.villages)
-        {
-            const Vec2 p = point(village.center);
-            renderer.DrawCircle(p.x, p.y, 0, 17, 17, 0.45f, 0.58f, 0.30f, 0.7f);
-        }
-        for (const Npc& npc : g_Npcs)
-        {
-            if (!npc.IsActive() || npc.health <= 0)
-                continue;
-            const Vec2 p = point(npc.GetWorldPosition());
-            renderer.DrawCircle(p.x, p.y, 0, 3, 3, 0.90f, 0.78f, 0.36f, 1);
-        }
-        const Vec2 player = point(g_PlayerActor.GetWorldPosition());
-        renderer.DrawCircle(player.x, player.y, 0, 7, 7, 0.30f, 0.85f, 1, 1);
-        DrawGameText(left, bottom - 23, L"세계 지도 · 파랑 나 / 노랑 주민", 0.9f, 0.9f, 0.8f);
-    };
                                                     : npc.IsKnockedBack() ? L"피격·넉백"
                                                                           : npc.activity);
         entity.health = npc.health;

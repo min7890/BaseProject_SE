@@ -598,6 +598,7 @@ void VillageSociety::Update(float dt, ActorCollection<Npc>& residents)
                 {
                     npc.coins -= 2;
                     village.treasury += 2;
+                    npc.activity = L"음식 구매·조리·식사";
                     --village.food;
                     ++village.trades;
                     npc.mealTime = 0;

@@ -140,6 +140,7 @@ void WildernessPopulation::Update(RoamingMonster& monster, float dt)
         monster.health = monster.maxHealth;
         monster.alive = true;
         monster.chasing = false;
+        monster.threateningResident = false;
         monster.attackCooldown = 0;
         monster.ResetHitReaction();
         ++m_Respawns;
@@ -176,6 +177,28 @@ void WildernessPopulation::Update(RoamingMonster& monster, float dt)
                 targetPlayer = false;
             }
     }
+    monster.threateningResident = victim != nullptr;
+    if (victim && Distance(position, victim->GetWorldPosition()) < 1.8f &&
+        victim->combatCooldown <= 0 && !victim->IsKnockedBack() &&
+        SwordCombat::ClearLine(position, victim->GetWorldPosition(), m_Walkable))
+    {
+        victim->combatCooldown = 0.9f;
+        victim->activity = L"야생 짐승과 교전";
+        monster.health -= (std::max)(1, victim->attackPower);
+        monster.BeginHitReaction(victim->GetWorldPosition());
+        if (monster.health <= 0)
+        {
+            monster.health = 0;
+            monster.alive = false;
+            monster.respawn = 2.0f;
+            ++m_Kills;
+            ++victim->cargo;
+            victim->coins += 3;
+            Profiler::Get().Count("society.npc_hunt_kills");
+        }
+        return;
+    }
+
     monster.chasing = targetPlayer || victim != nullptr;
     monster.thinkTime -= dt;
     if (monster.chasing)
@@ -215,7 +238,15 @@ void WildernessPopulation::Update(RoamingMonster& monster, float dt)
         else if (victim)
         {
             victim->health = (std::max)(0, victim->health - (std::max)(1, 16 - victim->defense));
-            victim->panicTime = victim->personality == 1 ? 18.0f : 12.0f;
+            if (victim->occupation == 7 || victim->occupation == 0)
+            {
+                victim->panicTime = 0;
+                victim->intrusionSite = source;
+                victim->reportVillage = victim->village;
+                victim->reportTime = 45;
+            }
+            else
+                victim->panicTime = victim->personality == 1 ? 18.0f : 12.0f;
             victim->BeginHitReaction(source);
             if (victim->health == 0)
             {
