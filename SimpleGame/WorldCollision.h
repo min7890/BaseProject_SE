@@ -26,6 +26,25 @@ class WorldCollision
         if (point.x < WorldLayout::MinX || point.x > WorldLayout::MaxX ||
             point.y < WorldLayout::MinY || point.y > WorldLayout::MaxY)
             return false;
+        // Match the rendered perimeter and livestock pen, including the road gates.
+        for (int village = 0; village < WorldLayout::VillageCount; ++village)
+        {
+            const Vec2 center = WorldLayout::Center(village);
+            const float x = point.x - center.x;
+            const float y = point.y - center.y;
+            const float ax = std::fabs(x);
+            const float ay = std::fabs(y);
+            if ((std::fabs(ax - 17) < 0.35f && y > -17.35f && y < 17.35f &&
+                 (y < -3.35f || y > 2.65f)) ||
+                (std::fabs(ay - 17) < 0.35f && x > -17.35f && x < 17.35f &&
+                 (x < -3.35f || x > 2.65f)))
+                return false;
+            if (((std::fabs(y - 13) < 0.35f || std::fabs(y - 16) < 0.35f) &&
+                 x > 2.65f && x < 9.35f) ||
+                ((std::fabs(x - 3) < 0.35f || std::fabs(x - 9) < 0.35f) &&
+                 y > 12.65f && y < 16.35f))
+                return false;
+        }
         const float lakeX = (point.x - m_Lake.x) / 3.5f;
         const float lakeY = (point.y - m_Lake.y) / 2.6f;
         if (m_LakeActive && lakeX * lakeX + lakeY * lakeY < 0.72f)

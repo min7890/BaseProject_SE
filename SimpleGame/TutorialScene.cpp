@@ -156,6 +156,7 @@ void ResetSociety()
     };
     // Bump policy version when bounds, collision radii, or edge sampling change.
     hashWord(4);
+    hashWord(20261207u); // Fence collision layout revision.
     hashWord(static_cast<std::uint32_t>(houses.size()));
     for (Vec2 point : houses)
         hashPosition(point);
@@ -1148,11 +1149,8 @@ void DrawUI()
                          0.80f,
                          L"마력");
 
-    int seconds = static_cast<int>(g_GameTime);
-    std::wstring timeText = L"튜토리얼 시간  " + std::to_wstring(seconds / 60) + L":" +
-                            (seconds % 60 < 10 ? L"0" : L"") + std::to_wstring(seconds % 60) +
-                            L" / 5:00";
-    DrawGameText(g_WindowWidth * 0.5f - 245.0f, top - 36.0f, timeText, 0.72f, 0.77f, 0.76f);
+
+
 
     if (g_DialogueTimer > 0.0f)
     {
@@ -1203,7 +1201,7 @@ void DrawUI()
 
     DrawGameText(left + 25.0f,
                  -top + 46.0f,
-                 L"F1 회암  F2 사냥터  F5 모니터  F6 잿불  F7 솔바람  F8 은빛  F9 황혼",
+                 L"WASD 도보 이동 · 미니맵으로 마을 확인 · F5 모니터",
                  0.78f,
                  0.72f,
                  0.54f);
@@ -1757,6 +1755,37 @@ MonitorScene CaptureMonitor()
                                                     npc.displayName,
                                                     "npc",
                                                     npc.health <= 0       ? L"사망"
+    Actor& minimap = g_Scene.Create<Actor>(g_Scene.Root());
+    minimap.name = "WorldMinimap";
+    minimap.SetLayer(ActorLayer::UI);
+    minimap.onRender = [](const Actor&, Renderer& renderer)
+    {
+        const float size = 174.0f;
+        const float left = g_WindowWidth * 0.5f - size - 16;
+        const float bottom = g_WindowHeight * 0.5f - size - 85;
+        renderer.DrawSolidRect(left - 5, bottom - 5, 0, size + 10, size + 10,
+                               0.025f, 0.04f, 0.035f, 0.94f);
+        auto point = [left, bottom, size](Vec2 world)
+        {
+            return Vec2(left + (world.x - WorldLayout::MinX) / WorldLayout::Width * size,
+                        bottom + (world.y - WorldLayout::MinY) / WorldLayout::Height * size);
+        };
+        for (const VillageState& village : g_Society.villages)
+        {
+            const Vec2 p = point(village.center);
+            renderer.DrawCircle(p.x, p.y, 0, 17, 17, 0.45f, 0.58f, 0.30f, 0.7f);
+        }
+        for (const Npc& npc : g_Npcs)
+        {
+            if (!npc.IsActive() || npc.health <= 0)
+                continue;
+            const Vec2 p = point(npc.GetWorldPosition());
+            renderer.DrawCircle(p.x, p.y, 0, 3, 3, 0.90f, 0.78f, 0.36f, 1);
+        }
+        const Vec2 player = point(g_PlayerActor.GetWorldPosition());
+        renderer.DrawCircle(player.x, player.y, 0, 7, 7, 0.30f, 0.85f, 1, 1);
+        DrawGameText(left, bottom - 23, L"세계 지도 · 파랑 나 / 노랑 주민", 0.9f, 0.9f, 0.8f);
+    };
                                                     : npc.IsKnockedBack() ? L"피격·넉백"
                                                                           : npc.activity);
         entity.health = npc.health;

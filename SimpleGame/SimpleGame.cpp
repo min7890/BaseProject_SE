@@ -68,26 +68,7 @@ void SpecialKey(int key, int, int)
         Profiler::Get().ToggleConsole();
         return;
     }
-    if (key != GLFW_KEY_F1 && key != GLFW_KEY_F2 && key != GLFW_KEY_F6 && key != GLFW_KEY_F7 &&
-        key != GLFW_KEY_F8 && key != GLFW_KEY_F9)
-        return;
-    for (int i = 0; i < 256; ++i)
-    {
-        TutorialScene::KeyUp(static_cast<unsigned char>(i));
-        LevelOne::OnKeyUp(static_cast<unsigned char>(i));
-    }
-    if (key == GLFW_KEY_F2)
-        g_FirstLevel = true;
-    else
-    {
-        const int village = key == GLFW_KEY_F6   ? 1
-                            : key == GLFW_KEY_F7 ? 2
-                            : key == GLFW_KEY_F8 ? 3
-                            : key == GLFW_KEY_F9 ? 4
-                                                 : 0;
-        if (TutorialScene::EnterVillage(village))
-            g_FirstLevel = false;
-    }
+    // Travel between settlements happens on foot in the shared world.
 }
 
 void AdvanceLoading()
