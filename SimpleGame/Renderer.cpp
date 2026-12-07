@@ -660,10 +660,12 @@ bool Renderer::DrawResource(const std::string& name,
     if (found == m_ResourceSprites.end())
         return false;
     const auto& frames = found->second;
+    if (frames.empty() || !std::isfinite(direction) || !std::isfinite(phase))
+        return false;
     const bool animated = frames.size() == 128;
     const float view = (direction - std::floor(direction / 4) * 4) * 8;
     const int first = int(std::floor(view)) % 32;
-    const int frame = int(std::fabs(phase) * 0.63662f) % 4;
+    const int frame = int(std::fmod(std::fabs(double(phase)) * 0.63662, 4.0));
     const size_t index = animated ? first * 4 + frame : 0;
     const auto& sprite = frames[index];
     const auto& next = frames[animated ? ((first + 1) % 32) * 4 + frame : 0];
